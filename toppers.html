@@ -212,12 +212,15 @@
             background: #000; 
             border-radius: 12px; 
             overflow: hidden; 
-            height: 65vh; /* ഉയരം കൂട്ടി */
-            display: flex; 
-            justify-content: center; 
-            align-items: center; 
+            height: 55vh; /* മൊബൈലിന് അനുയോജ്യമായ ഉയരം */
+            max-height: 500px;
+            width: 100%;
         }
-        .crop-container img { max-width: 100%; display: block; }
+        /* display: flex; നീക്കം ചെയ്തു, കാരണം അതാണ് ഇമേജിനെ ചെറുതാക്കുന്നത് */
+        .crop-container img { 
+            display: block; 
+            max-width: 100%; 
+        }
 
         #certificatePreview { display: none; position: fixed; inset: 0; background: rgba(11, 7, 18, 0.98); z-index: 10000; overflow: auto; padding: 20px; }
         .certificate-canvas { background: white; width: 100%; max-width: 600px; margin: 40px auto 100px; border-radius: 12px; box-shadow: 0 25px 50px -12px black; display: block; }
@@ -529,7 +532,15 @@
                   bsCropModal.show();
                   document.getElementById('modalCropImage').onload = () => {
                     if(cropperInstance) cropperInstance.destroy();
-                    cropperInstance = new Cropper(document.getElementById('modalCropImage'), { aspectRatio: 4 / 5, viewMode: 2, dragMode: 'move', autoCropArea: 0.9 });
+                    cropperInstance = new Cropper(document.getElementById('modalCropImage'), { 
+                        aspectRatio: 4 / 5, 
+                        viewMode: 1, // മാറ്റി
+                        dragMode: 'move', 
+                        autoCropArea: 1, // മാറ്റി (ഫുൾ സൈസ് ആക്കാൻ)
+                        responsive: true,
+                        restore: true,
+                        guides: false // വരകൾ ഒഴിവാക്കാൻ
+                    });
                   };
                 };
                 reader.readAsDataURL(file);
