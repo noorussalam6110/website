@@ -690,7 +690,7 @@ function openCropModal() {
       document.getElementById('modalCropImage').onload = () => {
         if(cropperInstance) cropperInstance.destroy();
         cropperInstance = new Cropper(document.getElementById('modalCropImage'), {
-          aspectRatio: 3 / 4, // പുതിയ ഡിസൈനിലെ ഫോട്ടോ ഷേപ്പിനനുസരിച്ച് 3:4 നൽകിയിരിക്കുന്നു
+          aspectRatio: 3 / 4,
           viewMode: 2,
           dragMode: 'move',
           autoCropArea: 0.9,
@@ -766,7 +766,7 @@ function loadImage(src) {
 // പുതിയ "SPARK SQUAD" പോസ്റ്റർ ഡിസൈൻ ജനറേറ്റ് ചെയ്യുന്നു
 // ==========================================
 async function renderCertificateCanvas(name, cls, mark, rank, photo) {
-  const w = 1600, h = 2000; // 4:5 അസ്പെക്ട് റേഷ്യോ
+  const w = 1600, h = 2000;
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext('2d');
@@ -792,20 +792,24 @@ async function renderCertificateCanvas(name, cls, mark, rank, photo) {
     for (let i = 0; i < w; i += 60) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke(); }
     for (let i = 0; i < h; i += 60) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke(); }
 
-    // 3. Draw Student Photo (Top Left)
+    // 3. Draw Student Photo (Moved Down, More Rounded Corners)
     if (photo) {
       try {
         let img = await loadImage(photo);
         ctx.save();
-        const px = 80, py = 80, pw = 520, ph = 680, pr = 30;
+        // പൊസിഷൻ താഴേക്ക് മാറ്റി (py = 180). കോർണർ റേഡിയസ് കൂട്ടി (r = 80)
+        const px = 80, py = 180, pw = 520, ph = 650;
+        const r = 80; // വൃത്താകൃതി കൂട്ടി
+        
         ctx.beginPath();
-        ctx.moveTo(px + pr, py);
-        ctx.lineTo(px + pw - pr, py);
-        ctx.quadraticCurveTo(px + pw, py, px + pw, py + pr);
-        ctx.lineTo(px + pw, py + ph); // straight bottom right
-        ctx.lineTo(px, py + ph);      // straight bottom left
-        ctx.lineTo(px, py + pr);
-        ctx.quadraticCurveTo(px, py, px + pr, py);
+        ctx.moveTo(px + r, py);
+        ctx.lineTo(px + pw - r, py);
+        ctx.quadraticCurveTo(px + pw, py, px + pw, py + r);
+        ctx.lineTo(px + pw, py + ph - r);
+        ctx.quadraticCurveTo(px + pw, py + ph, px + pw - r, py + ph);
+        ctx.lineTo(px, py + ph); // straight bottom left
+        ctx.lineTo(px, py + r);
+        ctx.quadraticCurveTo(px, py, px + r, py);
         ctx.closePath();
         ctx.clip();
         
@@ -817,46 +821,46 @@ async function renderCertificateCanvas(name, cls, mark, rank, photo) {
       } catch(e) { console.error("Photo load error"); }
     }
 
-    // 4. Top Right Text
+    // 4. Top Right Text (Aligned with new photo position)
     ctx.textAlign = 'left';
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 65px "Montserrat", sans-serif';
-    ctx.fillText('SPARK', 680, 160);
-    ctx.fillText('SQUAD', 680, 230);
+    ctx.fillText('SPARK', 680, 250);
+    ctx.fillText('SQUAD', 680, 320);
 
     ctx.fillStyle = '#FFD700';
     ctx.font = '900 75px "Montserrat", sans-serif';
-    ctx.fillText('BEST', 680, 350);
-    ctx.fillText('PERFORMER', 680, 430);
+    ctx.fillText('BEST', 680, 440);
+    ctx.fillText('PERFORMER', 680, 520);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = '800 35px "Montserrat", sans-serif';
-    ctx.fillText('OF THE MONTH', 680, 500);
+    ctx.fillText('OF THE MONTH', 680, 590);
 
     // Month Pill
     ctx.fillStyle = '#c7005c';
     ctx.beginPath();
-    ctx.roundRect(680, 530, 260, 60, 30);
+    ctx.roundRect(680, 620, 260, 60, 30);
     ctx.fill();
     ctx.fillStyle = '#FFD700';
     ctx.font = '800 30px "Montserrat", sans-serif';
-    ctx.fillText('NOVEMBER', 710, 570);
+    ctx.fillText('NOVEMBER', 710, 660);
 
     // Name (Handle multiline if needed)
     ctx.fillStyle = '#FFD700';
     ctx.font = '900 55px "Montserrat", sans-serif';
     const nameParts = name.split(' ');
     if (nameParts.length > 1 && name.length > 15) {
-      ctx.fillText(nameParts[0], 680, 680);
-      ctx.fillText(nameParts.slice(1).join(' '), 680, 750);
+      ctx.fillText(nameParts[0], 680, 780);
+      ctx.fillText(nameParts.slice(1).join(' '), 680, 850);
     } else {
-      ctx.fillText(name, 680, 680);
+      ctx.fillText(name, 680, 780);
     }
 
     // Class
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 50px "Montserrat", sans-serif';
-    ctx.fillText('Class ' + cls, 680, 840);
+    ctx.fillText('Class ' + cls, 680, 940);
 
     // 5. Big Background Text (Pink)
     ctx.fillStyle = 'rgba(255, 0, 127, 0.85)';
@@ -869,7 +873,7 @@ async function renderCertificateCanvas(name, cls, mark, rank, photo) {
     ctx.font = '80px "Great Vibes", cursive';
     ctx.save();
     ctx.translate(100, 1550);
-    ctx.rotate(-0.08); // Slight rotation
+    ctx.rotate(-0.08);
     ctx.fillText('Congratulations', 0, 0);
     ctx.restore();
 
@@ -882,7 +886,7 @@ async function renderCertificateCanvas(name, cls, mark, rank, photo) {
     ctx.fillText('ENGLISH MEDIUM SCHOOL, CHOKKAD', 80, 1790);
     ctx.fillText('📞 8590974270 • 9961864035', 80, 1830);
 
-    // 8. Draw Trophy (Bottom Right) - Canvas Shape
+    // 8. Draw Trophy (Bottom Right)
     drawTrophy(ctx, 1300, 1750);
 
     return canvas;
@@ -893,7 +897,6 @@ async function renderCertificateCanvas(name, cls, mark, rank, photo) {
 }
 
 function drawFallbackBg(ctx, w, h) {
-  // Fallback gradient if backend image fails
   let gradient = ctx.createLinearGradient(0, 0, w, h);
   gradient.addColorStop(0, '#7b0065');
   gradient.addColorStop(1, '#4a0040');
@@ -904,7 +907,6 @@ function drawFallbackBg(ctx, w, h) {
 function drawTrophy(ctx, cx, cy) {
   ctx.save();
   ctx.translate(cx, cy);
-  // Golden Star Shape
   ctx.fillStyle = '#FBBF24';
   ctx.shadowColor = 'rgba(0,0,0,0.5)';
   ctx.shadowBlur = 20;
@@ -912,15 +914,12 @@ function drawTrophy(ctx, cx, cy) {
   
   ctx.beginPath();
   for (let i = 0; i < 5; i++) {
-    ctx.lineTo(Math.cos((18 + i * 72) * Math.PI / 180) * 180,
-               -Math.sin((18 + i * 72) * Math.PI / 180) * 180);
-    ctx.lineTo(Math.cos((54 + i * 72) * Math.PI / 180) * 80,
-               -Math.sin((54 + i * 72) * Math.PI / 180) * 80);
+    ctx.lineTo(Math.cos((18 + i * 72) * Math.PI / 180) * 180, -Math.sin((18 + i * 72) * Math.PI / 180) * 180);
+    ctx.lineTo(Math.cos((54 + i * 72) * Math.PI / 180) * 80, -Math.sin((54 + i * 72) * Math.PI / 180) * 80);
   }
   ctx.closePath();
   ctx.fill();
   
-  // Inner circle detail
   ctx.fillStyle = '#1547a8';
   ctx.beginPath();
   ctx.arc(0, 0, 40, 0, Math.PI * 2);
@@ -931,7 +930,6 @@ function drawTrophy(ctx, cx, cy) {
 async function previewCertificate() {
   if(!selectedStudent) { alert('ആദ്യം ടോപ്പറെ തിരഞ്ഞെടുക്കുക'); return; }
   showLoading('Generating poster...');
-  // Wait for fonts to load
   await document.fonts.ready;
   try {
     const canvas = await renderCertificateCanvas(selectedStudent.name, selectedStudent.class, selectedStudent.mark, selectedStudent.rank, uploadedPhoto);
