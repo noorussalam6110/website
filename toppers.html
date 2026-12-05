@@ -763,7 +763,7 @@ function loadImage(src) {
 }
 
 // ==========================================
-// പുതിയ "SPARK SQUAD" പോസ്റ്റർ ഡിസൈൻ ജനറേറ്റ് ചെയ്യുന്നു
+// പുതിയ "SPARK SQUAD" പോസ്റ്റർ ഡിസൈൻ 
 // ==========================================
 async function renderCertificateCanvas(name, cls, mark, rank, photo) {
   const w = 1600, h = 2000;
@@ -786,20 +786,21 @@ async function renderCertificateCanvas(name, cls, mark, rank, photo) {
       drawFallbackBg(ctx, w, h);
     }
 
-    // 2. Draw Grid Pattern Overlay (optional, for texture)
+    // 2. Draw Grid Pattern Overlay 
     ctx.strokeStyle = 'rgba(255,255,255,0.05)';
     ctx.lineWidth = 2;
     for (let i = 0; i < w; i += 60) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke(); }
     for (let i = 0; i < h; i += 60) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke(); }
 
-    // 3. Draw Student Photo (Moved Down, More Rounded Corners)
+    // 3. Draw Student Photo (വലിപ്പം കൂട്ടി)
     if (photo) {
       try {
         let img = await loadImage(photo);
         ctx.save();
-        // പൊസിഷൻ താഴേക്ക് മാറ്റി (py = 180). കോർണർ റേഡിയസ് കൂട്ടി (r = 80)
-        const px = 80, py = 180, pw = 520, ph = 650;
-        const r = 80; // വൃത്താകൃതി കൂട്ടി
+        
+        // ഫോട്ടോയുടെ വലിപ്പവും പൊസിഷനും ക്രമീകരിച്ചു (വലുതാക്കി)
+        const px = 70, py = 120, pw = 680, ph = 850;
+        const r = 120; // കോർണർ റൗണ്ട് കൂട്ടി
         
         ctx.beginPath();
         ctx.moveTo(px + r, py);
@@ -807,7 +808,7 @@ async function renderCertificateCanvas(name, cls, mark, rank, photo) {
         ctx.quadraticCurveTo(px + pw, py, px + pw, py + r);
         ctx.lineTo(px + pw, py + ph - r);
         ctx.quadraticCurveTo(px + pw, py + ph, px + pw - r, py + ph);
-        ctx.lineTo(px, py + ph); // straight bottom left
+        ctx.lineTo(px, py + ph); // bottom-left straight
         ctx.lineTo(px, py + r);
         ctx.quadraticCurveTo(px, py, px + r, py);
         ctx.closePath();
@@ -821,46 +822,48 @@ async function renderCertificateCanvas(name, cls, mark, rank, photo) {
       } catch(e) { console.error("Photo load error"); }
     }
 
-    // 4. Top Right Text (Aligned with new photo position)
+    // 4. Top Right Text (ഫോട്ടോയുടെ വലിപ്പത്തിന് അനുസരിച്ച് പൊസിഷൻ മാറ്റി)
+    const textX = 800; // വലതുവശത്തേക്ക് മാറ്റി
+
     ctx.textAlign = 'left';
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 65px "Montserrat", sans-serif';
-    ctx.fillText('SPARK', 680, 250);
-    ctx.fillText('SQUAD', 680, 320);
+    ctx.font = '900 75px "Montserrat", sans-serif';
+    ctx.fillText('SPARK', textX, 260);
+    ctx.fillText('SQUAD', textX, 340);
 
     ctx.fillStyle = '#FFD700';
-    ctx.font = '900 75px "Montserrat", sans-serif';
-    ctx.fillText('BEST', 680, 440);
-    ctx.fillText('PERFORMER', 680, 520);
+    ctx.font = '900 85px "Montserrat", sans-serif';
+    ctx.fillText('BEST', textX, 460);
+    ctx.fillText('PERFORMER', textX, 550);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = '800 35px "Montserrat", sans-serif';
-    ctx.fillText('OF THE MONTH', 680, 590);
+    ctx.font = '800 40px "Montserrat", sans-serif';
+    ctx.fillText('OF THE MONTH', textX, 630);
 
     // Month Pill
     ctx.fillStyle = '#c7005c';
     ctx.beginPath();
-    ctx.roundRect(680, 620, 260, 60, 30);
+    ctx.roundRect(textX, 660, 280, 60, 30);
     ctx.fill();
     ctx.fillStyle = '#FFD700';
-    ctx.font = '800 30px "Montserrat", sans-serif';
-    ctx.fillText('NOVEMBER', 710, 660);
+    ctx.font = '800 35px "Montserrat", sans-serif';
+    ctx.fillText('NOVEMBER', textX + 30, 700);
 
     // Name (Handle multiline if needed)
     ctx.fillStyle = '#FFD700';
-    ctx.font = '900 55px "Montserrat", sans-serif';
+    ctx.font = '900 60px "Montserrat", sans-serif';
     const nameParts = name.split(' ');
     if (nameParts.length > 1 && name.length > 15) {
-      ctx.fillText(nameParts[0], 680, 780);
-      ctx.fillText(nameParts.slice(1).join(' '), 680, 850);
+      ctx.fillText(nameParts[0], textX, 800);
+      ctx.fillText(nameParts.slice(1).join(' '), textX, 870);
     } else {
-      ctx.fillText(name, 680, 780);
+      ctx.fillText(name, textX, 800);
     }
 
     // Class
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 50px "Montserrat", sans-serif';
-    ctx.fillText('Class ' + cls, 680, 940);
+    ctx.font = '900 55px "Montserrat", sans-serif';
+    ctx.fillText('Class ' + cls, textX, 960);
 
     // 5. Big Background Text (Pink)
     ctx.fillStyle = 'rgba(255, 0, 127, 0.85)';
