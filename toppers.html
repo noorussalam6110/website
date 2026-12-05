@@ -7,7 +7,7 @@
 
 <!-- Fonts -->
 <link href="https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=Great+Vibes&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=Montserrat:wght@700;800;900&family=Great+Vibes&display=swap" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/cropperjs@1.5.12/dist/cropper.min.css" rel="stylesheet">
 
@@ -808,7 +808,7 @@ function openCropModal() {
       document.getElementById('modalCropImage').onload = () => {
         if(cropperInstance) cropperInstance.destroy();
         cropperInstance = new Cropper(document.getElementById('modalCropImage'), {
-          aspectRatio: 4 / 5, // പോസ്റ്ററിലെ ഫോട്ടോ അനുപാതം
+          aspectRatio: 4 / 5,
           viewMode: 2, dragMode: 'move', autoCropArea: 0.9,
           cropBoxMovable: true, cropBoxResizable: true, zoomable: true,
         });
@@ -864,10 +864,10 @@ function loadImage(src) {
 }
 
 // ==========================================
-// RENDER CANVAS (TEXT REMOVED - ONLY PHOTO & BG)
+// RENDER CANVAS (ബാക്ക്ഗ്രൗണ്ട് + ഫോട്ടോ + പേര് + ക്ലാസ്)
 // ==========================================
 async function renderCertificateCanvas(name, cls, mark, rank, photo) {
-  const w = 1600, h = 2000; // Standard Size
+  const w = 1600, h = 2000; 
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext('2d');
@@ -875,7 +875,7 @@ async function renderCertificateCanvas(name, cls, mark, rank, photo) {
   ctx.imageSmoothingQuality = 'high';
 
   try {
-    // 1. Draw Background (ബാക്ക്എൻഡിൽ നിന്ന് നൽകുന്ന ഇമേജ്)
+    // 1. Draw Background
     if (CERT_BG) {
       try {
         const bg = await loadImage(CERT_BG);
@@ -893,9 +893,8 @@ async function renderCertificateCanvas(name, cls, mark, rank, photo) {
         let img = await loadImage(photo);
         ctx.save();
         
-        // ഫോട്ടോ പൊസിഷൻ (നിങ്ങൾ ആവശ്യപ്പെട്ടത് പോലെ)
         const px = 70, py = 120, pw = 680, ph = 850;
-        const r = 120; // മുകളിലെ കോർണർ റൗണ്ട്
+        const r = 120; 
         
         ctx.beginPath();
         ctx.moveTo(px + r, py);
@@ -916,6 +915,28 @@ async function renderCertificateCanvas(name, cls, mark, rank, photo) {
         ctx.restore();
       } catch(e) { console.error("Photo load error"); }
     }
+
+    // 3. Draw ONLY Name and Class (Text part)
+    // ബാക്ക്ഗ്രൗണ്ടിൽ ഉള്ള ടെക്സ്റ്റുകൾക്ക് താഴെയായി ഇത് വരുന്നു
+    const textX = 800; // വലതുവശത്തേക്ക് മാറ്റി
+    
+    ctx.textAlign = 'left';
+    
+    // Name (Gold color)
+    ctx.fillStyle = '#FFD700'; 
+    ctx.font = '900 60px "Montserrat", sans-serif';
+    const nameParts = name.split(' ');
+    if (nameParts.length > 1 && name.length > 15) {
+      ctx.fillText(nameParts[0], textX, 800);
+      ctx.fillText(nameParts.slice(1).join(' '), textX, 870);
+    } else {
+      ctx.fillText(name, textX, 820);
+    }
+
+    // Class (White color)
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 55px "Montserrat", sans-serif';
+    ctx.fillText('Class ' + cls, textX, 960);
 
     return canvas;
   } catch(e) { 
