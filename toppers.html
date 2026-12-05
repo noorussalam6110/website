@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes" />
 <title>Noorussalam Toppers</title>
 
-<!-- Anek Malayalam + modern font -->
+<!-- Anek Malayalam + Modern Fonts -->
 <link href="https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Great+Vibes&display=swap" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/cropperjs@1.5.12/dist/cropper.min.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/cropperjs@1.5.12/dist/cropper.min.js"></script>
@@ -227,7 +228,7 @@ body {
   box-shadow: 0 10px 20px rgba(0,0,0,0.1);
 }
 
-/* ===== RESULT DISPLAY - WITHOUT INFO BOXES ===== */
+/* ===== RESULT DISPLAY ===== */
 .result-display {
   background: var(--white);
   border-radius: var(--radius);
@@ -251,7 +252,6 @@ body {
   margin-bottom: 20px;
 }
 
-/* Info boxes removed - only photo section remains */
 .photo-section {
   text-align: center;
   margin: 20px 0;
@@ -557,7 +557,7 @@ body {
     </div>
   </div>
 
-  <!-- Result Display - Without Information Boxes -->
+  <!-- Result Display -->
   <div class="result-display" id="resultDisplay">
     <div class="result-header"><h3>🏅 സെലക്ട് ചെയ്തു</h3><p>ഫോട്ടോ ക്രോപ്പ് ചെയ്ത് അപ്ലോഡ് ചെയ്യുക</p></div>
     <div class="photo-section">
@@ -583,13 +583,15 @@ body {
 </div>
 
 <div class="floating-home-btn" onclick="window.location.href='index.html'"><i class="fas fa-home"></i></div>
-<div class="loading" id="loading"><div class="loading-spinner"></div><p id="loadingText">Generating Certificate...</p></div>
+<div class="loading" id="loading"><div class="loading-spinner"></div><p id="loadingText">Generating Poster...</p></div>
 <div id="certificatePreview"><div class="close-preview" onclick="closeCertificatePreview()">×</div><canvas id="previewCanvas" class="certificate-canvas"></canvas></div>
 <div class="success-animation" id="successAnimation"><svg class="success-checkmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52"><circle cx="26" cy="26" r="25" fill="none"/><path fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/></svg></div>
 <audio id="certSound" src="https://assets.mixkit.co/sfx/preview/mixkit-winning-chimes-2015.mp3" preload="auto"></audio>
 
 <script>
-const CERT_BG = "https://i.postimg.cc/vBJs8jT4/topper.jpg";
+// ബാക്ക്എൻഡിൽ നിന്നുള്ള ബാക്ക്ഗ്രൗണ്ട് ലിങ്ക് ഇവിടെ നൽകുക
+const CERT_BG = "https://i.postimg.cc/vBJs8jT4/topper.jpg"; 
+
 const classesData = {
   "1": [{ name: "AZIM FAIZAN M", mark: "291 / 300", rank: "First" },{ name: "AYISHA ZAHRA P", mark: "278 / 300", rank: "Second" }],
   "2": [{ name: "HINA MEHRIN TK", mark: "298 / 300", rank: "First" },{ name: "AYISHA MEHBIN", mark: "287 / 300", rank: "Second" }],
@@ -636,7 +638,7 @@ function updateStudentList() {
   }
 }
 
-// Show selected topper details (stores data but doesn't display info boxes)
+// Show selected topper details
 function showSelectedTopper() {
   const cls = document.getElementById('classSelect').value;
   const idx = document.getElementById('studentSelect').value;
@@ -688,7 +690,7 @@ function openCropModal() {
       document.getElementById('modalCropImage').onload = () => {
         if(cropperInstance) cropperInstance.destroy();
         cropperInstance = new Cropper(document.getElementById('modalCropImage'), {
-          aspectRatio: 1,
+          aspectRatio: 3 / 4, // പുതിയ ഡിസൈനിലെ ഫോട്ടോ ഷേപ്പിനനുസരിച്ച് 3:4 നൽകിയിരിക്കുന്നു
           viewMode: 2,
           dragMode: 'move',
           autoCropArea: 0.9,
@@ -720,7 +722,7 @@ function saveCroppedImage() {
     alert('ക്രോപ്പ് ടൂൾ പ്രവർത്തന സജ്ജമല്ല');
     return;
   }
-  const croppedCanvas = cropperInstance.getCroppedCanvas({ width: 800, height: 800 });
+  const croppedCanvas = cropperInstance.getCroppedCanvas({ width: 800, height: 1000 });
   if(!croppedCanvas) {
     alert('ക്രോപ്പ് ചെയ്യുന്നതിൽ പിശക്');
     return;
@@ -760,52 +762,129 @@ function loadImage(src) {
   });
 }
 
-// POSTER WITH CLASS AND POSITION IN SINGLE LINE
+// ==========================================
+// പുതിയ "SPARK SQUAD" പോസ്റ്റർ ഡിസൈൻ ജനറേറ്റ് ചെയ്യുന്നു
+// ==========================================
 async function renderCertificateCanvas(name, cls, mark, rank, photo) {
-  const w = 2400, h = 3200;
+  const w = 1600, h = 2000; // 4:5 അസ്പെക്ട് റേഷ്യോ
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
+
   try {
-    const bg = await loadImage(CERT_BG);
-    ctx.drawImage(bg, 0, 0, w, h);
-    const cx = w/2, cy = 1600, r = 400;
-    if(photo) {
+    // 1. Draw Background
+    if (CERT_BG) {
+      try {
+        const bg = await loadImage(CERT_BG);
+        ctx.drawImage(bg, 0, 0, w, h);
+      } catch(e) {
+        drawFallbackBg(ctx, w, h);
+      }
+    } else {
+      drawFallbackBg(ctx, w, h);
+    }
+
+    // 2. Draw Grid Pattern Overlay (optional, for texture)
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < w; i += 60) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke(); }
+    for (let i = 0; i < h; i += 60) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke(); }
+
+    // 3. Draw Student Photo (Top Left)
+    if (photo) {
       try {
         let img = await loadImage(photo);
         ctx.save();
+        const px = 80, py = 80, pw = 520, ph = 680, pr = 30;
         ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.moveTo(px + pr, py);
+        ctx.lineTo(px + pw - pr, py);
+        ctx.quadraticCurveTo(px + pw, py, px + pw, py + pr);
+        ctx.lineTo(px + pw, py + ph); // straight bottom right
+        ctx.lineTo(px, py + ph);      // straight bottom left
+        ctx.lineTo(px, py + pr);
+        ctx.quadraticCurveTo(px, py, px + pr, py);
+        ctx.closePath();
         ctx.clip();
+        
         let dw, dh;
-        if(img.width > img.height) { dh = r*2; dw = img.width * (dh / img.height); }
-        else { dw = r*2; dh = img.height * (dw / img.width); }
-        ctx.drawImage(img, cx - dw/2, cy - dh/2, dw, dh);
+        if(img.width > img.height) { dh = ph; dw = img.width * (dh / img.height); }
+        else { dw = pw; dh = img.height * (dw / img.width); }
+        ctx.drawImage(img, px + (pw - dw)/2, py + (ph - dh)/2, dw, dh);
         ctx.restore();
-      } catch(e) { drawPlaceholder(ctx, cx, cy, r); }
-    } else { drawPlaceholder(ctx, cx, cy, r); }
+      } catch(e) { console.error("Photo load error"); }
+    }
+
+    // 4. Top Right Text
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 65px "Montserrat", sans-serif';
+    ctx.fillText('SPARK', 680, 160);
+    ctx.fillText('SQUAD', 680, 230);
+
+    ctx.fillStyle = '#FFD700';
+    ctx.font = '900 75px "Montserrat", sans-serif';
+    ctx.fillText('BEST', 680, 350);
+    ctx.fillText('PERFORMER', 680, 430);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 35px "Montserrat", sans-serif';
+    ctx.fillText('OF THE MONTH', 680, 500);
+
+    // Month Pill
+    ctx.fillStyle = '#c7005c';
+    ctx.beginPath();
+    ctx.roundRect(680, 530, 260, 60, 30);
+    ctx.fill();
+    ctx.fillStyle = '#FFD700';
+    ctx.font = '800 30px "Montserrat", sans-serif';
+    ctx.fillText('NOVEMBER', 710, 570);
+
+    // Name (Handle multiline if needed)
+    ctx.fillStyle = '#FFD700';
+    ctx.font = '900 55px "Montserrat", sans-serif';
+    const nameParts = name.split(' ');
+    if (nameParts.length > 1 && name.length > 15) {
+      ctx.fillText(nameParts[0], 680, 680);
+      ctx.fillText(nameParts.slice(1).join(' '), 680, 750);
+    } else {
+      ctx.fillText(name, 680, 680);
+    }
+
+    // Class
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 50px "Montserrat", sans-serif';
+    ctx.fillText('Class ' + cls, 680, 840);
+
+    // 5. Big Background Text (Pink)
+    ctx.fillStyle = 'rgba(255, 0, 127, 0.85)';
+    ctx.font = '900 160px "Montserrat", sans-serif';
+    ctx.fillText('SPARK', 80, 1300);
+    ctx.fillText('SQUAD', 80, 1440);
+
+    // 6. Congratulations Text (Gold Script)
+    ctx.fillStyle = '#FFD700';
+    ctx.font = '80px "Great Vibes", cursive';
+    ctx.save();
+    ctx.translate(100, 1550);
+    ctx.rotate(-0.08); // Slight rotation
+    ctx.fillText('Congratulations', 0, 0);
+    ctx.restore();
+
+    // 7. School Info (Bottom Left)
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 45px "Montserrat", sans-serif';
+    ctx.fillText('CRESCENT', 80, 1750);
     
-    ctx.shadowColor = 'rgba(0,0,0,0.2)';
-    ctx.shadowBlur = 8;
-    ctx.shadowOffsetY = 3;
-    
-    // Student Name
-    ctx.fillStyle = '#000000';
-    ctx.font = 'bold 95px "Anek Malayalam"';
-    ctx.textAlign = 'center';
-    ctx.fillText(name, cx, 2180);
-    
-    // SINGLE LINE: "Class X - TOPPER" or "Class X - SECOND PLACE"
-    ctx.fillStyle = '#000000';
-    ctx.font = 'bold 70px "Anek Malayalam"';
-    const positionText = rank === 'First' ? 'TOPPER' : 'SECOND PLACE';
-    const classAndPosition = `Class ${cls} - ${positionText}`;
-    ctx.fillText(classAndPosition, cx, 2360);
-    
-    ctx.shadowBlur = 0;
-    ctx.shadowColor = 'transparent';
+    ctx.font = '700 25px "Montserrat", sans-serif';
+    ctx.fillText('ENGLISH MEDIUM SCHOOL, CHOKKAD', 80, 1790);
+    ctx.fillText('📞 8590974270 • 9961864035', 80, 1830);
+
+    // 8. Draw Trophy (Bottom Right) - Canvas Shape
+    drawTrophy(ctx, 1300, 1750);
+
     return canvas;
   } catch(e) { 
     console.error("Render error:", e);
@@ -813,27 +892,55 @@ async function renderCertificateCanvas(name, cls, mark, rank, photo) {
   }
 }
 
-function drawPlaceholder(ctx, cx, cy, r) {
-  ctx.fillStyle = '#F4E8D1';
+function drawFallbackBg(ctx, w, h) {
+  // Fallback gradient if backend image fails
+  let gradient = ctx.createLinearGradient(0, 0, w, h);
+  gradient.addColorStop(0, '#7b0065');
+  gradient.addColorStop(1, '#4a0040');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, w, h);
+}
+
+function drawTrophy(ctx, cx, cy) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  // Golden Star Shape
+  ctx.fillStyle = '#FBBF24';
+  ctx.shadowColor = 'rgba(0,0,0,0.5)';
+  ctx.shadowBlur = 20;
+  ctx.shadowOffsetY = 10;
+  
   ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  for (let i = 0; i < 5; i++) {
+    ctx.lineTo(Math.cos((18 + i * 72) * Math.PI / 180) * 180,
+               -Math.sin((18 + i * 72) * Math.PI / 180) * 180);
+    ctx.lineTo(Math.cos((54 + i * 72) * Math.PI / 180) * 80,
+               -Math.sin((54 + i * 72) * Math.PI / 180) * 80);
+  }
+  ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#000000';
-  ctx.font = 'bold 85px "Anek Malayalam"';
-  ctx.fillText('📸', cx, cy + 25);
+  
+  // Inner circle detail
+  ctx.fillStyle = '#1547a8';
+  ctx.beginPath();
+  ctx.arc(0, 0, 40, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 }
 
 async function previewCertificate() {
   if(!selectedStudent) { alert('ആദ്യം ടോപ്പറെ തിരഞ്ഞെടുക്കുക'); return; }
   showLoading('Generating poster...');
+  // Wait for fonts to load
+  await document.fonts.ready;
   try {
     const canvas = await renderCertificateCanvas(selectedStudent.name, selectedStudent.class, selectedStudent.mark, selectedStudent.rank, uploadedPhoto);
     hideLoading();
     const previewCanvas = document.getElementById('previewCanvas');
-    previewCanvas.width = 1600;
-    previewCanvas.height = 2134;
+    previewCanvas.width = 800;
+    previewCanvas.height = 1000;
     const pctx = previewCanvas.getContext('2d');
-    pctx.drawImage(canvas, 0, 0, 2400, 3200, 0, 0, 1600, 2134);
+    pctx.drawImage(canvas, 0, 0, 1600, 2000, 0, 0, 800, 1000);
     document.getElementById('certificatePreview').style.display = 'block';
     let oldDiv = document.querySelector('.preview-buttons');
     if(oldDiv) oldDiv.remove();
@@ -853,6 +960,7 @@ function closeCertificatePreview() {
 async function downloadCertificate(type) {
   if(!selectedStudent) return;
   showLoading('Creating file...');
+  await document.fonts.ready;
   try {
     const canvas = await renderCertificateCanvas(selectedStudent.name, selectedStudent.class, selectedStudent.mark, selectedStudent.rank, uploadedPhoto);
     const finalCanvas = document.createElement('canvas');
@@ -871,8 +979,8 @@ async function downloadCertificate(type) {
       a.click();
     } else if(type === 'pdf') {
       const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'px', format: [2400, 3200] });
-      pdf.addImage(img, 'PNG', 0, 0, 2400, 3200);
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'px', format: [1600, 2000] });
+      pdf.addImage(img, 'PNG', 0, 0, 1600, 2000);
       pdf.save(`${fileName}.pdf`);
     }
     confetti({ particleCount: 200, spread: 100, origin: { y: 0.6 }, colors: ['#D4AF37', '#0A1C3A'] });
