@@ -2942,6 +2942,33 @@
             transform: scale(1.12) !important;
         }
 
+    
+        /* Class topper equality — not placement ranks */
+        .topper-card.score-perfect {
+            background: linear-gradient(160deg, #fffbeb, #fef3c7) !important;
+            border-color: rgba(245,158,11,0.45) !important;
+        }
+        .topper-card.score-high {
+            background: linear-gradient(160deg, #eff6ff, #dbeafe) !important;
+            border-color: rgba(58,141,243,0.35) !important;
+        }
+        .score-perfect .tc-avatar {
+            background: linear-gradient(140deg, #f59e0b, #fbbf24) !important;
+            box-shadow: 0 8px 20px -6px rgba(245,158,11,0.55) !important;
+        }
+        .score-perfect .tc-mark {
+            background: linear-gradient(90deg, #b45309, #f59e0b) !important;
+            -webkit-background-clip: text !important;
+            background-clip: text !important;
+            -webkit-text-fill-color: transparent !important;
+        }
+        .score-perfect .tc-bar-fill {
+            background: linear-gradient(90deg, #f59e0b, #fbbf24) !important;
+        }
+        .score-high .tc-avatar {
+            background: linear-gradient(140deg, #1e6be0, #3b8bff) !important;
+        }
+
     </style>
 </head>
 <body>
@@ -3426,7 +3453,7 @@
             <h3 class="toppers-title">
                 Class Toppers
             </h3>
-            <p class="toppers-subtitle">Quarterly Examination 2026–27</p>
+            <p class="toppers-subtitle">Quarterly Examination 2026–27 · Highest mark in each class</p>
             <div class="toppers-divider"></div>
 
             <div class="topper-scroll">
@@ -3915,21 +3942,20 @@
     // CLASS TOPPERS
     // ===========================================
 
+    // Class Toppers = highest mark in each class (ties allowed). Not 1st/2nd/3rd ranking.
     document.querySelectorAll(".topper-card").forEach(card => {
         const cls = card.dataset.class;
         const name = card.dataset.name;
         const mark = card.dataset.mark;
         const pct = parseInt(mark) || 0;
-        let medal = '🏅';
-        let rankClass = '';
-        if (pct >= 95) { medal = '🥇'; rankClass = 'rank-gold'; }
-        else if (pct >= 85) { medal = '🥈'; rankClass = 'rank-silver'; }
-        else if (pct >= 70) { medal = '🥉'; rankClass = 'rank-bronze'; }
-        card.classList.add(rankClass);
+        // All are class toppers equally — crown for everyone
+        // Soft highlight only for perfect / near-perfect scores (not placement rank)
+        if (pct >= 100) card.classList.add('score-perfect');
+        else if (pct >= 90) card.classList.add('score-high');
         card.innerHTML = `
-            <div class="tc-medal">${medal}</div>
-            <div class="tc-class">Class ${cls}</div>
-            <div class="tc-avatar">${name.charAt(0)}</div>
+            <div class="tc-medal">👑</div>
+            <div class="tc-class">Class ${cls} Topper</div>
+            <div class="tc-avatar">${(name || '?').charAt(0)}</div>
             <div class="tc-name">${name}</div>
             <div class="tc-mark">${mark}</div>
             <div class="tc-bar"><div class="tc-bar-fill" style="width:${Math.min(pct,100)}%"></div></div>
