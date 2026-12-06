@@ -9,7 +9,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;700;800&family=Unbounded:wght@600;700&family=Noto+Sans+Malayalam:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600;700;800&family=Unbounded:wght@600;700;800&family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/cropperjs@1.5.12/dist/cropper.min.css" rel="stylesheet">
@@ -17,214 +17,629 @@
   <style>
     :root {
       --bg-body: #0b0712;
-      --panel-bg: #1a1329;
-      --glass-border: rgba(255,255,255,0.08);
+      --panel-bg: rgba(26, 19, 41, 0.85);
+      --panel-solid: #1a1329;
+      --glass-border: rgba(255, 255, 255, 0.08);
       --gold: #FBBF24;
-      --gold-glow: rgba(251,191,36,0.3);
+      --gold-deep: #F59E0B;
+      --gold-glow: rgba(251, 191, 36, 0.35);
       --cyan: #06b6d4;
       --green: #10b981;
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --muted-soft: rgba(255,255,255,0.55);
+      --ease: cubic-bezier(.16, 1, .3, 1);
     }
-    * { box-sizing: border-box; }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; }
+
     body {
-      background-color: var(--bg-body);
-      background-image: radial-gradient(circle at 50% 0%, rgba(251,191,36,0.08) 0%, transparent 40%);
-      background-attachment: fixed;
-      color: #f8fafc;
-      font-family: "Hanken Grotesk", "Noto Sans Malayalam", sans-serif;
+      background: var(--bg-body);
+      color: var(--ink);
+      font-family: "Hanken Grotesk", "Noto Sans Malayalam", system-ui, sans-serif;
       min-height: 100vh;
       overflow-x: hidden;
-      display: flex;
-      flex-direction: column;
-      margin: 0;
+      display: flex; flex-direction: column; margin: 0;
+      position: relative;
+      -webkit-font-smoothing: antialiased;
     }
-    .shell { max-width: 1200px; margin: 0 auto; padding: 0 20px; width: 100%; flex: 1; display: flex; flex-direction: column; }
+
+    body::before, body::after {
+      content: ''; position: fixed; border-radius: 50%; pointer-events: none;
+      filter: blur(120px); z-index: -1; will-change: transform;
+    }
+    body::before {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(251,191,36,.14), transparent 70%);
+      top: -180px; left: -180px; animation: float 16s infinite alternate ease-in-out;
+    }
+    body::after {
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(6,182,212,.10), transparent 70%);
+      bottom: -200px; right: -200px; animation: float 20s -7s infinite alternate ease-in-out;
+    }
+    @keyframes float {
+      0% { transform: translate(0,0) scale(1); }
+      100% { transform: translate(50px, 60px) scale(1.15); }
+    }
+
+    h1,h2,h3,h4,h5,h6 { font-family: 'Unbounded', sans-serif; letter-spacing: -.02em; }
+
+    .shell {
+      max-width: 1240px; margin: 0 auto; padding: 0 20px; width: 100%;
+      flex: 1; display: flex; flex-direction: column;
+    }
+
     .glass {
       background: var(--panel-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
       border: 1px solid var(--glass-border);
-      border-radius: 20px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      border-radius: 24px;
+      box-shadow: 0 20px 50px -20px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,.04);
     }
-    h1,h2,h3,h4,h5,h6,.brand-text { font-family: 'Unbounded', sans-serif; }
 
-    .navbar { padding: 15px 0; }
+    /* ═══════════ NAVBAR ═══════════ */
+    .navbar {
+      padding: 16px 0;
+      background: rgba(11, 7, 18, 0.6);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255,255,255,.05);
+      position: sticky; top: 0; z-index: 50;
+    }
     .navbar-brand {
-      font-family: 'Unbounded', sans-serif; font-weight: 700; color: #fff !important;
-      font-size: 1.1rem; display: flex; align-items: center; gap: 10px; text-decoration: none;
+      font-family: 'Unbounded', sans-serif; font-weight: 800; color: #fff !important;
+      font-size: 1.1rem; display: flex; align-items: center; gap: 10px;
+      text-decoration: none; letter-spacing: .02em;
     }
-    .navbar-brand i { color: var(--gold); filter: drop-shadow(0 0 5px var(--gold-glow)); }
+    .navbar-brand i {
+      color: var(--gold); filter: drop-shadow(0 0 8px var(--gold-glow)); font-size: 1.3rem;
+    }
 
+    /* ═══════════ BUTTONS ═══════════ */
+    .btn-liquid, .btn-glass {
+      font-family: inherit; font-weight: 700; border-radius: 14px; border: none;
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 9px; cursor: pointer; position: relative; overflow: hidden;
+      transition: transform .25s var(--ease), box-shadow .25s, background .25s, border-color .25s;
+      text-decoration: none; line-height: 1; user-select: none;
+    }
     .btn-liquid {
-      background: linear-gradient(135deg, #fbbf24, #f59e0b);
-      color: #0b0712; font-weight: 700; padding: 14px 24px; border-radius: 12px; border: none;
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      transition: transform .2s, box-shadow .2s; box-shadow: 0 5px 15px -5px var(--gold-glow);
-      text-decoration: none; font-size: 1rem; cursor: pointer;
+      background: linear-gradient(135deg, #fcd34d, #fbbf24, #f59e0b);
+      color: #0b0712; padding: 15px 26px; font-size: 1rem;
+      box-shadow: 0 10px 30px -12px var(--gold-glow), inset 0 1px 0 rgba(255,255,255,.3);
     }
-    .btn-liquid:hover { transform: translateY(-2px); color: #0b0712; box-shadow: 0 8px 20px -5px rgba(251,191,36,.5); }
-    .btn-glass {
-      background: rgba(255,255,255,.05); color: #fff; font-weight: 600; padding: 12px 20px;
-      border-radius: 12px; border: 1px solid rgba(255,255,255,.1); display: inline-flex;
-      align-items: center; justify-content: center; gap: 8px; text-decoration: none; cursor: pointer;
+    .btn-liquid:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 40px -12px rgba(251,191,36,.55), inset 0 1px 0 rgba(255,255,255,.3);
+      color: #0b0712;
     }
-    .btn-glass:hover { background: rgba(255,255,255,.1); color: #fff; }
+    .btn-liquid:active { transform: translateY(0) scale(.98); }
 
-    .split-container {
-      display: grid; grid-template-columns: 1fr; gap: 25px; margin: 30px 0;
-      transition: all .6s cubic-bezier(.4,0,.2,1); align-items: start; width: 100%;
+    .btn-glass {
+      background: rgba(255,255,255,.05); color: #fff;
+      border: 1px solid rgba(255,255,255,.12);
+      padding: 13px 22px; font-size: .95rem;
     }
-    .selection-panel { max-width: 650px; width: 100%; margin: 0 auto; padding: 35px; transition: all .6s; }
+    .btn-glass:hover {
+      background: rgba(255,255,255,.10); border-color: rgba(255,255,255,.25);
+      color: #fff; transform: translateY(-2px);
+    }
+    .btn-glass:active { transform: translateY(0) scale(.98); }
+
+    .ripple {
+      position: absolute; border-radius: 50%; background: rgba(255,255,255,.5);
+      transform: scale(0); opacity: 1; animation: rippleOut .7s var(--ease) forwards;
+      pointer-events: none;
+    }
+    @keyframes rippleOut { to { transform: scale(4); opacity: 0; } }
+
+    /* ═══════════ SPLIT LAYOUT ═══════════ */
+    .split-container {
+      display: grid; grid-template-columns: 1fr; gap: 26px;
+      margin: 32px 0 40px; align-items: start;
+      transition: grid-template-columns .6s var(--ease);
+    }
+    .selection-panel {
+      max-width: 660px; width: 100%; margin: 0 auto;
+      padding: 38px 34px;
+      transition: max-width .6s var(--ease);
+    }
     .preview-panel {
-      display: none; opacity: 0; transform: translateY(20px) scale(.98);
-      transition: all .6s cubic-bezier(.4,0,.2,1); padding: 35px; text-align: center;
+      display: none; opacity: 0; transform: translateY(24px) scale(.97);
+      transition: all .6s var(--ease);
+      padding: 38px 34px; text-align: center;
+      position: relative; overflow: hidden;
+    }
+    .preview-panel::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(500px circle at 50% 0%, rgba(251,191,36,.08), transparent 60%);
     }
     .split-container.split-active { grid-template-columns: 1fr 1fr; }
     .split-container.split-active .selection-panel { max-width: 100%; }
-    .split-container.split-active .preview-panel { display: block; opacity: 1; transform: translateY(0) scale(1); }
+    .split-container.split-active .preview-panel {
+      display: block; opacity: 1; transform: translateY(0) scale(1);
+    }
+
     @media (max-width: 992px) {
       .split-container.split-active { grid-template-columns: 1fr; }
       .split-container.split-active .selection-panel { display: none; }
+      .preview-panel { padding: 32px 24px; }
+    }
+    @media (max-width: 575px) {
+      .selection-panel { padding: 28px 22px; }
+      .preview-panel { padding: 28px 20px; }
+    }
+
+    /* ═══════════ HERO ═══════════ */
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 16px; border-radius: 50px;
+      background: rgba(251,191,36,.10); color: var(--gold);
+      border: 1px solid rgba(251,191,36,.28);
+      font-size: .78rem; font-weight: 700; letter-spacing: .5px;
+      margin-bottom: 18px; text-transform: uppercase;
+    }
+    .hero-badge .dot {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--gold);
+      box-shadow: 0 0 0 0 var(--gold-glow); animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(251,191,36,.55); }
+      70% { box-shadow: 0 0 0 10px rgba(251,191,36,0); }
+      100% { box-shadow: 0 0 0 0 rgba(251,191,36,0); }
     }
 
     .hero-title-gradient {
-      font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 800;
-      background: linear-gradient(135deg, #fbbf24, #f59e0b, #fcd34d);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      margin-bottom: 15px; line-height: 1.3;
+      font-size: clamp(1.7rem, 4.5vw, 2.4rem); font-weight: 800;
+      background: linear-gradient(100deg, #fcd34d 0%, #fbbf24 40%, #f59e0b 70%, #fcd34d 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.15; margin-bottom: 12px;
+      animation: shine 6s linear infinite;
     }
-    .hero-desc { font-size: .95rem; line-height: 1.7; color: #cbd5e1; margin-bottom: 25px; }
+    @keyframes shine { to { background-position: 200% center; } }
 
-    .select-group { margin-bottom: 15px; }
-    .select-group label {
-      font-weight: 600; color: #94a3b8; font-size: .85rem; text-transform: uppercase;
-      letter-spacing: 1px; margin-bottom: 8px; display: block;
+    .hero-desc {
+      font-size: .95rem; line-height: 1.75; color: var(--muted);
+      max-width: 460px; margin: 0 auto 26px;
     }
-    .form-select {
-      width: 100%; padding: 14px 16px; border: 1px solid rgba(255,255,255,.1); border-radius: 10px;
-      font-size: 1rem; font-weight: 500; background-color: rgba(0,0,0,.3); color: #fff;
-      appearance: none; -webkit-appearance: none;
-      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FBBF24' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
-      background-repeat: no-repeat; background-position: right 1rem center; background-size: 1em;
-    }
-    .form-select:focus { outline: none; border-color: var(--gold); background-color: rgba(0,0,0,.5); }
-    .form-select option { background: var(--bg-body); color: #fff; }
 
-    /* Class boards */
-    .boards-wrap { margin: 10px 0 30px; }
+    /* ═══════════ BOARDS ═══════════ */
+    .boards-wrap { margin: 8px 0 28px; }
     .boards-title {
-      font-size: 1.05rem; font-weight: 700; color: #fbbf24; margin-bottom: 16px;
-      display: flex; align-items: center; gap: 8px;
+      display: flex; align-items: center; gap: 10px;
+      font-size: 1rem; font-weight: 800; color: var(--gold);
+      margin-bottom: 14px; letter-spacing: .02em;
     }
+    .boards-title i { font-size: 1.2rem; }
+
     .class-board {
-      background: rgba(255,255,255,.03);
-      border: 1px solid rgba(255,255,255,.08);
-      border-radius: 16px;
-      padding: 16px;
-      margin-bottom: 14px;
+      background: linear-gradient(145deg, rgba(255,255,255,.035), rgba(255,255,255,.015));
+      border: 1px solid rgba(255,255,255,.07);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color .3s;
     }
+    .class-board:hover { border-color: rgba(251,191,36,.22); }
+
     .class-board h5 {
-      font-size: .95rem; font-weight: 800; color: #fff; margin: 0 0 12px;
       display: flex; align-items: center; gap: 8px;
+      font-size: .8rem; font-weight: 800; color: #fff;
+      margin: 0 0 9px; letter-spacing: .02em;
     }
-    .class-board h5 span {
-      font-size: .7rem; font-weight: 700; color: #94a3b8; background: rgba(255,255,255,.06);
+    .class-board h5 .class-chip {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 22px; padding: 0 9px;
+      background: rgba(251,191,36,.12); color: var(--gold);
+      border: 1px solid rgba(251,191,36,.28);
+      border-radius: 7px; font-size: .66rem; font-weight: 800;
+    }
+    .class-board h5 .top-chip {
+      margin-left: auto;
+      font-size: .6rem; font-weight: 700;
+      color: var(--muted); background: rgba(255,255,255,.05);
+      padding: 3px 8px; border-radius: 20px;
+      text-transform: uppercase; letter-spacing: .5px;
+    }
+
+    .rank-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .rank-mini {
+      position: relative;
+      padding: 10px 6px 8px;
+      border-radius: 11px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(0,0,0,.3);
+      border: 1px solid rgba(255,255,255,.05);
+      transition: transform .25s var(--ease), border-color .25s, background .25s, box-shadow .25s;
+      overflow: hidden;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+    .rank-mini::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(120px circle at var(--mx,50%) var(--my,50%), rgba(251,191,36,.10), transparent 65%);
+      opacity: 0; transition: opacity .3s;
+    }
+    .rank-mini:hover {
+      transform: translateY(-3px);
+      border-color: rgba(251,191,36,.35);
+      background: rgba(251,191,36,.05);
+      box-shadow: 0 8px 22px -10px rgba(251,191,36,.35);
+    }
+    .rank-mini:hover::before { opacity: 1; }
+    .rank-mini:active { transform: translateY(-1px) scale(.98); }
+
+    .rank-mini-badge {
+      width: 24px; height: 24px; border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: .66rem; flex-shrink: 0;
+      letter-spacing: -.02em;
+    }
+    .rank-mini-badge i { font-size: .82rem; }
+    .rank-mini.rank-1 .rank-mini-badge {
+      background: linear-gradient(135deg, #fde047, #fbbf24, #d97706);
+      color: #4a2400;
+      box-shadow: 0 3px 10px -3px rgba(251,191,36,.55);
+    }
+    .rank-mini.rank-2 .rank-mini-badge {
+      background: linear-gradient(135deg, #e2e8f0, #cbd5e1, #94a3b8);
+      color: #1e293b;
+    }
+    .rank-mini.rank-3 .rank-mini-badge {
+      background: linear-gradient(135deg, #fb923c, #ea580c, #c2410c);
+      color: #fff;
+    }
+
+    .rank-mini-name {
+      font-size: .7rem; font-weight: 700; color: #fff;
+      line-height: 1.25; width: 100%;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+      min-height: 1.75em;
+    }
+    .rank-mini-mark {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: .6rem; font-weight: 700;
+      color: var(--gold);
+      background: rgba(251,191,36,.09);
+      padding: 2px 7px;
+      border-radius: 20px;
+      border: 1px solid rgba(251,191,36,.16);
+      margin-top: auto;
+    }
+
+    /* ─── Silent skeleton (no backend wording) ─── */
+    .skeleton-card {
+      background: rgba(255,255,255,.02);
+      border: 1px solid rgba(255,255,255,.06);
+      border-radius: 14px;
+      padding: 14px; margin-bottom: 10px;
+    }
+    .skeleton-mini-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px;
+      margin-top: 9px;
+    }
+    .skeleton-tile {
+      height: 72px; border-radius: 11px;
+      background: linear-gradient(90deg, rgba(255,255,255,.03), rgba(255,255,255,.09), rgba(255,255,255,.03));
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+    .skeleton-line {
+      height: 10px; border-radius: 5px;
+      background: linear-gradient(90deg, rgba(255,255,255,.04), rgba(255,255,255,.10), rgba(255,255,255,.04));
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      width: 40%;
+    }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+
+    /* ═══════════ DIVIDER / ALT HEADER ═══════════ */
+    .divider {
+      border: none; height: 1px; margin: 22px 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.1), transparent);
+    }
+    .alt-header {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 16px;
+    }
+    .alt-header i { color: var(--gold); }
+
+    /* ═══════════ FORMS ═══════════ */
+    .select-group { margin-bottom: 14px; }
+    .select-group label {
+      display: flex; align-items: center; gap: 7px;
+      font-weight: 700; color: var(--muted); font-size: .78rem;
+      text-transform: uppercase; letter-spacing: 1.2px;
+      margin-bottom: 8px;
+    }
+    .select-group label i { color: var(--gold); font-size: .85rem; }
+
+    .form-select {
+      width: 100%; padding: 14px 16px;
+      border: 1px solid rgba(255,255,255,.1); border-radius: 12px;
+      font-size: .95rem; font-weight: 600; font-family: inherit;
+      background-color: rgba(0,0,0,.35); color: #fff;
+      appearance: none; -webkit-appearance: none;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FBBF24' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+      background-repeat: no-repeat; background-position: right 1rem center; background-size: 1em;
+      transition: all .25s; cursor: pointer;
+    }
+    .form-select:hover:not(:disabled) { border-color: rgba(251,191,36,.3); background-color: rgba(0,0,0,.45); }
+    .form-select:focus {
+      outline: none; border-color: var(--gold); background-color: rgba(0,0,0,.55);
+      box-shadow: 0 0 0 4px rgba(251,191,36,.12);
+    }
+    .form-select:disabled { opacity: .5; cursor: not-allowed; }
+    .form-select option { background: var(--panel-solid); color: #fff; padding: 8px; }
+
+    .form-actions { display: flex; gap: 10px; margin-top: 18px; }
+    .form-actions .btn-liquid { flex: 1; }
+    .form-actions .btn-glass { padding: 15px 16px; }
+
+    /* ═══════════ PREVIEW PANEL ═══════════ */
+    .preview-name {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 1.35rem; font-weight: 800;
+      background: linear-gradient(135deg, #fcd34d, #fbbf24);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px; line-height: 1.3; word-break: break-word;
+    }
+    .preview-meta {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-bottom: 26px; flex-wrap: wrap; justify-content: center;
+    }
+    .preview-meta .chip {
       padding: 3px 10px; border-radius: 20px;
+      background: rgba(251,191,36,.10); color: var(--gold);
+      border: 1px solid rgba(251,191,36,.22);
+      font-size: .72rem; font-weight: 700;
     }
-    .rank-row {
-      display: flex; align-items: center; gap: 12px; padding: 10px 12px;
-      border-radius: 12px; margin-bottom: 8px; cursor: pointer;
-      background: rgba(0,0,0,.25); border: 1px solid transparent;
-      transition: .2s;
-    }
-    .rank-row:hover { border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.08); }
-    .rank-row:active { transform: scale(.98); }
-    .rank-badge {
-      width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center;
-      justify-content: center; font-weight: 900; font-size: .85rem; flex-shrink: 0;
-    }
-    .rank-1 { background: linear-gradient(135deg,#fbbf24,#f59e0b); color: #0b0712; }
-    .rank-2 { background: linear-gradient(135deg,#94a3b8,#cbd5e1); color: #0b0712; }
-    .rank-3 { background: linear-gradient(135deg,#ea580c,#fb923c); color: #fff; }
-    .rank-info { flex: 1; min-width: 0; }
-    .rank-name { font-weight: 800; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .rank-mark { font-size: .78rem; color: #94a3b8; font-weight: 600; }
-    .rank-action { color: var(--gold); font-size: .9rem; flex-shrink: 0; }
 
     .photo-container {
-      width: 180px; height: 180px; margin: 0 auto 20px; border-radius: 50%; overflow: hidden;
-      border: 4px solid rgba(255,255,255,.05); box-shadow: 0 0 30px rgba(6,182,212,.15);
-      background: rgba(0,0,0,.5); position: relative; cursor: pointer;
+      width: 190px; height: 190px; margin: 0 auto 12px;
+      border-radius: 50%; overflow: hidden;
+      border: 3px solid rgba(251,191,36,.3);
+      box-shadow: 0 0 0 6px rgba(251,191,36,.05), 0 10px 40px -8px rgba(251,191,36,.3);
+      background: rgba(0,0,0,.5);
+      position: relative; cursor: pointer;
+      transition: transform .3s var(--ease), box-shadow .3s;
     }
-    .photo-container:active { transform: scale(.95); }
-    #studentPhoto { width: 100%; height: 100%; object-fit: cover; }
-    .upload-overlay {
-      position: absolute; inset: 0; background: rgba(0,0,0,.6); display: flex;
-      align-items: center; justify-content: center; opacity: 0; transition: .2s;
+    .photo-container::before {
+      content: ''; position: absolute; inset: -8px; border-radius: 50%;
+      background: conic-gradient(from 0deg, transparent, rgba(251,191,36,.4), transparent 60%);
+      opacity: 0; transition: opacity .4s;
+      animation: rotate 4s linear infinite; z-index: -1;
     }
-    @media (hover: hover) { .photo-container:hover .upload-overlay { opacity: 1; } }
-    .upload-overlay i { font-size: 2rem; color: #fff; }
+    .photo-container:hover::before { opacity: 1; }
+    .photo-container:hover { box-shadow: 0 0 0 6px rgba(251,191,36,.10), 0 15px 50px -8px rgba(251,191,36,.5); }
+    @keyframes rotate { to { transform: rotate(360deg); } }
 
-    .modal-content { background: var(--panel-bg); border: 1px solid rgba(255,255,255,.1); border-radius: 20px; }
-    .modal-header, .modal-footer { border-color: rgba(255,255,255,.05); }
-    .btn-close { filter: invert(1); }
-    .crop-modal-dialog { max-width: 480px; width: 95%; }
+    #studentPhoto { width: 100%; height: 100%; object-fit: cover; display: block; position: relative; z-index: 1; }
+    #studentPhoto[src=""] { display: none; }
+
+    .photo-placeholder {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: var(--muted); gap: 6px; font-size: .72rem; font-weight: 600;
+    }
+    .photo-placeholder i { font-size: 2.2rem; color: rgba(251,191,36,.4); }
+    #studentPhoto[src]:not([src=""]) + .photo-placeholder { display: none; }
+
+    .upload-overlay {
+      position: absolute; inset: 0; background: rgba(0,0,0,.7);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; opacity: 0; transition: opacity .25s;
+      z-index: 3; color: #fff;
+    }
+    .upload-overlay i { font-size: 1.8rem; color: var(--gold); }
+    .upload-overlay span { font-size: .75rem; font-weight: 700; }
+    @media (hover: hover) { .photo-container:hover .upload-overlay { opacity: 1; } }
+
+    .photo-hint {
+      font-size: .78rem; color: var(--muted-soft);
+      margin-bottom: 24px; display: flex; align-items: center;
+      justify-content: center; gap: 6px;
+    }
+    .photo-hint i { color: var(--gold); font-size: .85rem; }
+
+    .preview-actions { display: flex; flex-direction: column; gap: 10px; }
+
+    /* ═══════════ MODAL ═══════════ */
+    .modal-content {
+      background: var(--panel-solid); border: 1px solid rgba(255,255,255,.1);
+      border-radius: 24px; overflow: hidden;
+    }
+    .modal-header, .modal-footer { border-color: rgba(255,255,255,.06); padding: 18px 22px; }
+    .modal-title { font-family: 'Unbounded', sans-serif; font-size: 1rem; display: flex; align-items: center; gap: 10px; }
+    .modal-title i { color: var(--gold); }
+    .modal-body { padding: 20px 22px; }
+    .btn-close { filter: invert(1) brightness(.7); opacity: .6; }
+    .btn-close:hover { opacity: 1; }
+    .crop-modal-dialog { max-width: 520px; width: 95%; }
     .crop-container {
-      background: #000; border-radius: 12px; overflow: hidden; height: 60vh;
-      min-height: 400px; width: 100%;
+      background: #000; border-radius: 12px; overflow: hidden;
+      height: 62vh; min-height: 400px; width: 100%;
     }
     .crop-container img { display: block; max-width: 100%; }
 
+    /* ═══════════ CERTIFICATE PREVIEW ═══════════ */
     #certificatePreview {
-      display: none; position: fixed; inset: 0; background: rgba(11,7,18,.98);
+      display: none; position: fixed; inset: 0;
+      background: rgba(11,7,18,.98); backdrop-filter: blur(10px);
       z-index: 10000; overflow: auto; padding: 20px;
     }
+    #certificatePreview.active { display: block; animation: fadeIn .3s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
     .certificate-canvas {
-      background: #fff; width: 100%; max-width: 600px; margin: 40px auto 100px;
-      border-radius: 12px; box-shadow: 0 25px 50px -12px #000; display: block;
+      background: #fff; width: 100%; max-width: 600px;
+      margin: 60px auto 120px; border-radius: 16px;
+      box-shadow: 0 25px 60px -10px #000, 0 0 0 1px rgba(251,191,36,.15);
+      display: block; animation: scaleIn .4s var(--ease);
+    }
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(.9) translateY(20px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
     }
     .close-preview {
-      position: fixed; top: 20px; right: 20px; font-size: 24px; color: #fff;
-      background: rgba(255,255,255,.1); width: 44px; height: 44px; border-radius: 50%;
-      display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10001;
+      position: fixed; top: 20px; right: 20px;
+      width: 46px; height: 46px; border-radius: 50%;
+      background: rgba(255,255,255,.1); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,.15);
+      color: #fff; font-size: 1.2rem;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; z-index: 10001; transition: all .25s;
     }
+    .close-preview:hover { background: rgba(255,255,255,.2); transform: rotate(90deg); }
+
     .preview-buttons {
       position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
-      display: flex; gap: 10px; z-index: 10001; background: var(--panel-bg);
-      padding: 10px 15px; border-radius: 60px; border: 1px solid rgba(255,255,255,.1);
-      width: max-content; max-width: 95%;
+      display: flex; gap: 8px; z-index: 10001;
+      background: rgba(26,19,41,.9); backdrop-filter: blur(20px);
+      padding: 10px; border-radius: 60px;
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: 0 20px 50px -10px rgba(0,0,0,.6);
+      animation: slideUp .4s var(--ease) .15s both;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translate(-50%, 20px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
     }
     .preview-buttons button {
-      padding: 12px 20px; border-radius: 40px; font-weight: 700; border: none;
-      cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: .9rem;
+      padding: 12px 22px; border-radius: 40px; font-weight: 700; border: none;
+      cursor: pointer; display: flex; align-items: center; gap: 8px;
+      font-size: .9rem; font-family: inherit; transition: transform .2s;
     }
+    .preview-buttons button:active { transform: scale(.96); }
     .preview-buttons .download-btn { background: #fff; color: #0b0712; }
     .preview-buttons .share-btn { background: var(--green); color: #fff; }
+    .preview-buttons .download-btn:hover { background: #f1f5f9; }
+    .preview-buttons .share-btn:hover { background: #0ea371; }
 
+    /* ═══════════ LOADING ═══════════ */
     .loading {
-      display: none; position: fixed; inset: 0; background: rgba(11,7,18,.9);
-      z-index: 9999; align-items: center; justify-content: center; flex-direction: column;
+      display: none; position: fixed; inset: 0;
+      background: rgba(11,7,18,.92); backdrop-filter: blur(8px);
+      z-index: 9999; align-items: center; justify-content: center;
+      flex-direction: column; gap: 20px;
     }
+    .loading.active { display: flex; animation: fadeIn .2s ease; }
     .loading-spinner {
-      width: 50px; height: 50px; border: 4px solid rgba(255,255,255,.1);
-      border-top: 4px solid var(--gold); border-radius: 50%;
-      animation: spin 1s linear infinite; margin-bottom: 20px;
+      width: 54px; height: 54px;
+      border: 3px solid rgba(251,191,36,.15); border-top-color: var(--gold);
+      border-radius: 50%; animation: spin 1s linear infinite;
+      box-shadow: 0 0 30px rgba(251,191,36,.2);
     }
-    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading p { font-weight: 600; font-size: .92rem; color: var(--muted); margin: 0; }
 
-    .status-line {
-      font-size: .8rem; color: #94a3b8; text-align: center; margin-bottom: 12px;
+    /* ═══════════ TOAST ═══════════ */
+    .toast-container {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      z-index: 10002; display: flex; flex-direction: column;
+      gap: 10px; pointer-events: none; max-width: 90vw;
     }
-    .status-line.ok { color: #34d399; }
-    .status-line.err { color: #f87171; }
+    .toast {
+      background: rgba(26,19,41,.96); backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,.12); border-radius: 14px;
+      padding: 14px 20px; color: #fff; font-size: .9rem; font-weight: 600;
+      display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 20px 50px -10px rgba(0,0,0,.5);
+      animation: toastIn .35s var(--ease); pointer-events: auto;
+    }
+    .toast.out { animation: toastOut .3s ease forwards; }
+    .toast i { font-size: 1.1rem; }
+    .toast.success i { color: #34d399; }
+    .toast.error i { color: #f87171; }
+    .toast.info i { color: var(--cyan); }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(20px) scale(.9); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes toastOut { to { opacity: 0; transform: translateY(20px) scale(.9); } }
+
+    /* ═══════════ FOOTER ═══════════ */
+    .site-footer {
+      text-align: center; padding: 32px 0 26px;
+      border-top: 1px solid rgba(255,255,255,.06); margin-top: auto;
+    }
+    .site-footer p { margin: 0; }
+    .site-footer .f-brand {
+      font-family: 'Unbounded', sans-serif; font-weight: 800;
+      font-size: .88rem; letter-spacing: .05em;
+      color: var(--muted-soft); margin-bottom: 6px;
+    }
+    .site-footer .f-brand i { color: var(--gold); }
+    .site-footer .f-copy { font-size: .78rem; color: rgba(255,255,255,.35); }
+
+    /* ═══════════ ANIMATIONS / A11Y ═══════════ */
+    [data-enter] { animation: fadeUp .7s var(--ease) both; animation-delay: calc(var(--i, 0) * .08s); }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .001ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    @media (max-width: 575px) {
+      .rank-mini { padding: 9px 4px 7px; border-radius: 10px; gap: 4px; }
+      .rank-mini-badge { width: 22px; height: 22px; font-size: .62rem; border-radius: 6px; }
+      .rank-mini-badge i { font-size: .72rem; }
+      .rank-mini-name { font-size: .64rem; line-height: 1.2; }
+      .rank-mini-mark { font-size: .55rem; padding: 2px 6px; }
+      .class-board { padding: 10px; border-radius: 12px; }
+      .class-board h5 { font-size: .74rem; margin-bottom: 8px; }
+      .class-board h5 .class-chip { font-size: .6rem; height: 20px; padding: 0 8px; }
+      .class-board h5 .top-chip { font-size: .55rem; padding: 2px 7px; }
+      .photo-container { width: 170px; height: 170px; }
+      .preview-name { font-size: 1.15rem; }
+      .btn-liquid, .btn-glass { padding: 13px 18px; font-size: .92rem; }
+    }
+
+    @media (max-width: 380px) {
+      .rank-mini-grid { gap: 5px; }
+      .rank-mini { padding: 8px 3px 6px; gap: 3px; }
+      .rank-mini-name { font-size: .6rem; }
+      .rank-mini-mark { font-size: .52rem; }
+    }
   </style>
 </head>
 <body>
 
   <nav class="navbar">
-    <div class="shell w-100 d-flex justify-content-between align-items-center px-0">
+    <div class="shell w-100 d-flex justify-content-between align-items-center" style="padding:0 20px;">
       <a class="navbar-brand" href="index.html">
         <i class="bi bi-trophy-fill"></i> TOPPERS
       </a>
-      <a href="index.html" class="btn-glass" style="padding:8px 16px;">
+      <a href="index.html" class="btn-glass" style="padding:10px 18px; font-size:.88rem;">
         <i class="bi bi-arrow-left"></i> Home
       </a>
     </div>
@@ -233,46 +648,63 @@
   <main class="shell">
     <div class="split-container" id="splitContainer">
 
-      <!-- LEFT: Boards + selection -->
+      <!-- LEFT -->
       <div class="glass selection-panel" id="selectionPanel">
-        <div class="text-center mb-3">
-          <h2 class="hero-title-gradient">High Achievers</h2>
+        <div class="text-center mb-3" data-enter style="--i:0">
+          <span class="hero-badge"><span class="dot"></span> High Achievers · 2026</span>
+          <h2 class="hero-title-gradient">Toppers Portal</h2>
           <p class="hero-desc">
-            ഓരോ ക്ലാസ്സിലെയും ആദ്യ 3 സ്ഥാനക്കാർ. കാർഡിൽ ക്ലിക്ക് ചെയ്ത് പോസ്റ്റർ ഉണ്ടാക്കി ഡൗൺലോഡ് ചെയ്യാം.
+            ഓരോ ക്ലാസ്സിലെയും ആദ്യ 3 സ്ഥാനക്കാർ. കാർഡിൽ ക്ലിക്ക് ചെയ്ത്
+            സ്വന്തം പോസ്റ്റർ ഉണ്ടാക്കി ഡൗൺലോഡ് ചെയ്യാം.
           </p>
         </div>
 
-        <p class="status-line" id="sheetStatus">Google Sheet-ൽ നിന്ന് ലോഡ് ചെയ്യുന്നു…</p>
-
-        <!-- Live boards from sheet: Rank 1,2,3 per class -->
         <div class="boards-wrap" id="boardsWrap">
-          <div class="boards-title"><i class="bi bi-trophy"></i> Class Rankings (Top 3)</div>
+          <div class="boards-title" data-enter style="--i:1">
+            <i class="bi bi-trophy-fill"></i> Class Rankings
+          </div>
           <div id="boardsList">
-            <p class="text-muted small text-center">Loading…</p>
+            <div class="skeleton-card">
+              <div class="skeleton-line"></div>
+              <div class="skeleton-mini-grid">
+                <div class="skeleton-tile"></div>
+                <div class="skeleton-tile"></div>
+                <div class="skeleton-tile"></div>
+              </div>
+            </div>
+            <div class="skeleton-card">
+              <div class="skeleton-line"></div>
+              <div class="skeleton-mini-grid">
+                <div class="skeleton-tile"></div>
+                <div class="skeleton-tile"></div>
+                <div class="skeleton-tile"></div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <hr style="border-color:rgba(255,255,255,.08); margin: 20px 0;">
+        <hr class="divider">
 
-        <h3 style="font-size:1.1rem;color:#fff;margin-bottom:14px;text-align:center;">
-          <i class="bi bi-stars text-warning"></i> അല്ലെങ്കിൽ തിരഞ്ഞെടുക്കുക
-        </h3>
+        <div class="alt-header">
+          <i class="bi bi-stars"></i>
+          <span>അല്ലെങ്കിൽ തിരഞ്ഞെടുക്കുക</span>
+        </div>
 
         <div id="selectionForm">
           <div class="select-group">
-            <label>ക്ലാസ് (Class)</label>
+            <label><i class="bi bi-collection"></i> ക്ലാസ് (Class)</label>
             <select id="classSelect" class="form-select" disabled>
               <option value="">-- ലോഡ് ചെയ്യുന്നു... --</option>
             </select>
           </div>
           <div class="select-group">
-            <label>ടോപ്പർ (Rank 1 / 2 / 3)</label>
+            <label><i class="bi bi-person-badge"></i> ടോപ്പർ (Rank 1 / 2 / 3)</label>
             <select id="studentSelect" class="form-select" disabled>
               <option value="">-- ആദ്യം ക്ലാസ് തിരഞ്ഞെടുക്കുക --</option>
             </select>
           </div>
-          <div class="d-flex gap-3 mt-4">
-            <button class="btn-liquid flex-fill" type="button" onclick="showSelectedTopper()">
+          <div class="form-actions">
+            <button class="btn-liquid" type="button" onclick="showSelectedTopper()">
               <i class="bi bi-magic"></i> പോസ്റ്റർ ഉണ്ടാക്കുക
             </button>
             <button class="btn-glass" type="button" onclick="clearSelection()" title="Reset">
@@ -282,45 +714,61 @@
         </div>
       </div>
 
-      <!-- RIGHT: Preview -->
+      <!-- RIGHT -->
       <div class="glass preview-panel" id="previewPanel">
-        <h4 class="mb-2 text-warning" id="selectedNameDisplay">Student Name</h4>
-        <p class="small text-muted mb-3" id="selectedMeta"></p>
+        <div style="position:relative; z-index:1;">
+          <h3 class="preview-name" id="selectedNameDisplay">Student Name</h3>
+          <p class="preview-meta" id="selectedMeta"></p>
 
-        <div class="photo-container" onclick="openCropModal()">
-          <img id="studentPhoto" src="" alt="Student Photo">
-          <div class="upload-overlay"><i class="bi bi-camera-fill"></i></div>
+          <div class="photo-container" onclick="openCropModal()">
+            <img id="studentPhoto" src="" alt="Student Photo">
+            <div class="photo-placeholder">
+              <i class="bi bi-person-circle"></i>
+              <span>ഫോട്ടോ ചേർക്കുക</span>
+            </div>
+            <div class="upload-overlay">
+              <i class="bi bi-camera-fill"></i>
+              <span>മാറ്റുക</span>
+            </div>
+          </div>
+          <p class="photo-hint">
+            <i class="bi bi-info-circle"></i>
+            ഫോട്ടോ ചേർക്കാൻ വൃത്തത്തിൽ ക്ലിക്ക് ചെയ്യുക
+          </p>
+
+          <div class="preview-actions">
+            <button class="btn-liquid w-100" type="button" onclick="previewCertificate()">
+              <i class="bi bi-file-earmark-image-fill"></i> പോസ്റ്റർ കാണുക / ഡൗൺലോഡ്
+            </button>
+            <button class="btn-glass w-100" type="button" onclick="resetSplit()">
+              <i class="bi bi-arrow-left"></i> മറ്റൊരാളെ തിരഞ്ഞെടുക്കുക
+            </button>
+          </div>
         </div>
-        <p class="small text-muted mb-4">ഫോട്ടോ ചേർക്കാൻ വൃത്തത്തിൽ ക്ലിക്ക് ചെയ്യുക</p>
-
-        <button class="btn-liquid w-100" type="button" onclick="previewCertificate()">
-          <i class="bi bi-file-earmark-image"></i> പോസ്റ്റർ കാണുക / ഡൗൺലോഡ്
-        </button>
-        <button class="btn-glass w-100 mt-3" type="button" onclick="resetSplit()">
-          <i class="bi bi-arrow-left"></i> മറ്റൊരാളെ തിരഞ്ഞെടുക്കുക
-        </button>
       </div>
     </div>
 
-    <footer class="text-center py-4 mt-auto" style="border-top:1px solid rgba(255,255,255,.05);">
-      <p class="text-muted mb-1 small">© 2026 Noorussalam Madrasa</p>
+    <footer class="site-footer">
+      <p class="f-brand"><i class="bi bi-book-half"></i> NOORUSSALAM MADRASA</p>
+      <p class="f-copy">© 2026 · All rights reserved</p>
     </footer>
   </main>
 
-  <!-- Crop modal -->
   <div class="modal fade" id="cropModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
     <div class="modal-dialog crop-modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title"><i class="bi bi-crop text-warning"></i> ഫോട്ടോ ക്രോപ്പ് ചെയ്യുക</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          <h5 class="modal-title"><i class="bi bi-crop"></i> ഫോട്ടോ ക്രോപ്പ് ചെയ്യുക</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
-          <div class="crop-container"><img id="modalCropImage" alt="crop"></div>
+          <div class="crop-container"><img id="modalCropImage" alt="crop preview"></div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn-glass" data-bs-dismiss="modal">Cancel</button>
-          <button type="button" class="btn-liquid" id="modalCropSaveBtn"><i class="bi bi-check-circle"></i> Save</button>
+          <button type="button" class="btn-glass" data-bs-dismiss="modal" style="padding:11px 20px;font-size:.9rem;">Cancel</button>
+          <button type="button" class="btn-liquid" id="modalCropSaveBtn" style="padding:11px 22px;font-size:.9rem;">
+            <i class="bi bi-check2-circle"></i> Save
+          </button>
         </div>
       </div>
     </div>
@@ -331,10 +779,14 @@
     <p id="loadingText">Generating Poster...</p>
   </div>
 
-  <div id="certificatePreview">
-    <div class="close-preview" onclick="closeCertificatePreview()"><i class="bi bi-x-lg"></i></div>
+  <div id="certificatePreview" aria-hidden="true">
+    <div class="close-preview" onclick="closeCertificatePreview()" role="button" aria-label="Close">
+      <i class="bi bi-x-lg"></i>
+    </div>
     <canvas id="previewCanvas" class="certificate-canvas"></canvas>
   </div>
+
+  <div class="toast-container" id="toastContainer"></div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/cropperjs@1.5.12/dist/cropper.min.js"></script>
@@ -342,15 +794,10 @@
 
   <script>
   document.addEventListener('DOMContentLoaded', function () {
-    // ═══════════════════════════════════════════════════════════
-    // 🔧 PASTE YOUR GOOGLE SPREADSHEET ID HERE
-    // ═══════════════════════════════════════════════════════════
+    /* ═══════════ CONFIG ═══════════ */
     const SHEET_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQO1IfDlzM3vfCzck0qEm7pJaz_4HJxPNCTDwBaQTEtrxDLSUBbPLD9ff-oxA0q9pLLKhWLzjQd9ULf/pub?gid=0&single=true&output=csv';
-    const SHEET_ID = 'published'; // using published CSV URL
-    const SHEET_NAME = 'Toppers';
     const CERT_BG = 'https://i.postimg.cc/vBJs8jT4/topper.jpg';
 
-    // Fallback sample (used if sheet fails)
     const FALLBACK = [
       { class: '1', name: 'Fathima Seha OT', mark: 300, total: 300, rank: 1 },
       { class: '1', name: 'Zainab P', mark: 285, total: 300, rank: 2 },
@@ -363,9 +810,8 @@
       { class: '3', name: 'Sahal P', mark: 280, total: 350, rank: 3 }
     ];
 
-    /** @type {Array<{class:string,name:string,mark:number,total:number,rank:number}>} */
+    /* ═══════════ STATE ═══════════ */
     let allRows = [];
-    /** class -> sorted array of students rank 1..3 */
     let classesData = {};
     let selectedStudent = null;
     let uploadedPhoto = null;
@@ -373,7 +819,6 @@
     let currentFileToCrop = null;
     let bsCropModal = null;
 
-    const statusEl = document.getElementById('sheetStatus');
     const classSelect = document.getElementById('classSelect');
     const studentSelect = document.getElementById('studentSelect');
 
@@ -381,11 +826,61 @@
     classSelect.addEventListener('change', updateStudentList);
     document.getElementById('modalCropSaveBtn').addEventListener('click', saveCroppedImage);
 
-    // ── Google Sheet CSV fetch ────────────────────────────────
-    function sheetCsvUrl() {
-      return SHEET_CSV;
+    /* ═══════════ HELPERS ═══════════ */
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function escapeJs(s) {
+      return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+    function pct(s) { return s.total ? Math.round((s.mark / s.total) * 100) : 0; }
+    function rankLabel(r) { return r === 1 ? '1st' : r === 2 ? '2nd' : r === 3 ? '3rd' : String(r); }
+    function formatMark(s) { return s.total > 0 ? s.mark + ' / ' + s.total : String(s.mark); }
+
+    /* ═══════════ TOAST ═══════════ */
+    function showToast(message, type = 'info', duration = 3000) {
+      const container = document.getElementById('toastContainer');
+      const icons = {
+        success: 'bi-check-circle-fill',
+        error: 'bi-exclamation-circle-fill',
+        info: 'bi-info-circle-fill'
+      };
+      const toast = document.createElement('div');
+      toast.className = 'toast ' + type;
+      toast.innerHTML = '<i class="bi ' + (icons[type] || icons.info) + '"></i><span>' + escapeHtml(message) + '</span>';
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('out');
+        setTimeout(() => toast.remove(), 300);
+      }, duration);
     }
 
+    /* ═══════════ RIPPLE / SPOTLIGHT ═══════════ */
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('.btn-liquid, .btn-glass');
+      if (!btn) return;
+      const rect = btn.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height);
+      const ripple = document.createElement('span');
+      ripple.className = 'ripple';
+      ripple.style.width = ripple.style.height = size + 'px';
+      ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
+      ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
+      btn.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 700);
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      const tile = e.target.closest('.rank-mini');
+      if (!tile) return;
+      const r = tile.getBoundingClientRect();
+      tile.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      tile.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+
+    /* ═══════════ CSV PARSER ═══════════ */
     function parseCsv(text) {
       const rows = [];
       let row = [], cell = '', inQ = false;
@@ -397,7 +892,7 @@
         if ((c === '\n' || c === '\r') && !inQ) {
           if (c === '\r' && n === '\n') i++;
           row.push(cell); cell = '';
-          if (row.some(function (x) { return String(x).trim() !== ''; })) rows.push(row);
+          if (row.some(x => String(x).trim() !== '')) rows.push(row);
           row = [];
           continue;
         }
@@ -405,15 +900,13 @@
       }
       if (cell.length || row.length) {
         row.push(cell);
-        if (row.some(function (x) { return String(x).trim() !== ''; })) rows.push(row);
+        if (row.some(x => String(x).trim() !== '')) rows.push(row);
       }
       return rows;
     }
-
     function normalizeHeader(h) {
       return String(h || '').trim().toLowerCase().replace(/\s+/g, '');
     }
-
     function rowsToStudents(csvRows) {
       if (!csvRows.length) return [];
       const headers = csvRows[0].map(normalizeHeader);
@@ -425,7 +918,7 @@
         rank: headers.indexOf('rank')
       };
       if (idx.class < 0 || idx.name < 0) {
-        throw new Error('Sheet needs columns: Class, Name, Mark, Total, Rank');
+        throw new Error('Invalid sheet columns');
       }
       const out = [];
       for (let r = 1; r < csvRows.length; r++) {
@@ -436,7 +929,6 @@
         const mark = parseFloat(String(line[idx.mark] || '0').replace(/,/g, '')) || 0;
         const total = parseFloat(String(line[idx.total] || '0').replace(/,/g, '')) || 0;
         let rank = parseInt(String(line[idx.rank] || '0').replace(/[^\d]/g, ''), 10) || 0;
-        // Accept First/Second/Third text
         const rankRaw = String(line[idx.rank] || '').toLowerCase();
         if (!rank) {
           if (rankRaw.indexOf('first') >= 0 || rankRaw === '1st') rank = 1;
@@ -444,19 +936,18 @@
           else if (rankRaw.indexOf('third') >= 0 || rankRaw === '3rd') rank = 3;
         }
         if (rank < 1 || rank > 3) continue;
-        out.push({ class: cls, name: name, mark: mark, total: total, rank: rank });
+        out.push({ class: cls, name, mark, total, rank });
       }
       return out;
     }
-
     function buildClassesData(students) {
       const map = {};
-      students.forEach(function (s) {
+      students.forEach(s => {
         if (!map[s.class]) map[s.class] = [];
         map[s.class].push(s);
       });
-      Object.keys(map).forEach(function (cls) {
-        map[cls].sort(function (a, b) {
+      Object.keys(map).forEach(cls => {
+        map[cls].sort((a, b) => {
           if (a.rank !== b.rank) return a.rank - b.rank;
           return (b.mark / (b.total || 1)) - (a.mark / (a.total || 1));
         });
@@ -464,78 +955,68 @@
       return map;
     }
 
-    function formatMark(s) {
-      if (s.total > 0) return s.mark + ' / ' + s.total;
-      return String(s.mark);
-    }
-
-    function rankLabel(r) {
-      if (r === 1) return '1st';
-      if (r === 2) return '2nd';
-      if (r === 3) return '3rd';
-      return String(r);
-    }
-
+    /* ═══════════ LOAD (silent — no backend hints) ═══════════ */
     async function loadFromSheet() {
       if (!SHEET_CSV || SHEET_CSV.indexOf('PASTE_') === 0) {
-        statusEl.textContent = '⚠️ SHEET_ID സെറ്റ് ചെയ്യുക — ഇപ്പോൾ sample ഡാറ്റ';
-        statusEl.className = 'status-line err';
         allRows = FALLBACK.slice();
         classesData = buildClassesData(allRows);
         renderAll();
         return;
       }
       try {
-        const res = await fetch(sheetCsvUrl(), { cache: 'no-store' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const res = await fetch(SHEET_CSV, { cache: 'no-store' });
+        if (!res.ok) throw new Error('fetch failed');
         const text = await res.text();
         const parsed = rowsToStudents(parseCsv(text));
-        if (!parsed.length) throw new Error('No valid rows');
+        if (!parsed.length) throw new Error('empty');
         allRows = parsed;
         classesData = buildClassesData(allRows);
-        statusEl.textContent = '✅ Google Sheet-ൽ നിന്ന് അപ്ഡേറ്റ് ചെയ്തു (' + allRows.length + ' records)';
-        statusEl.className = 'status-line ok';
         renderAll();
       } catch (e) {
-        console.warn(e);
-        statusEl.textContent = '⚠️ Sheet ലോഡ് പരാജയം — sample ഡാറ്റ കാണിക്കുന്നു';
-        statusEl.className = 'status-line err';
+        // Silent fallback — no UI hint
         allRows = FALLBACK.slice();
         classesData = buildClassesData(allRows);
         renderAll();
       }
     }
 
+    /* ═══════════ RENDER BOARDS (Compact mini tiles) ═══════════ */
     function renderBoards() {
       const list = document.getElementById('boardsList');
-      const classes = Object.keys(classesData).sort(function (a, b) {
+      const classes = Object.keys(classesData).sort((a, b) => {
         const na = parseInt(a, 10), nb = parseInt(b, 10);
         if (!isNaN(na) && !isNaN(nb)) return na - nb;
         return String(a).localeCompare(String(b));
       });
       if (!classes.length) {
-        list.innerHTML = '<p class="text-muted small text-center">ഡാറ്റയില്ല</p>';
+        list.innerHTML = '<p style="text-align:center;color:var(--muted);font-size:.88rem;">ഡാറ്റ ലഭ്യമല്ല</p>';
         return;
       }
-      list.innerHTML = classes.map(function (cls) {
+
+      list.innerHTML = classes.map((cls, ci) => {
         const students = classesData[cls] || [];
-        const rows = students.map(function (s) {
+        const tiles = students.map((s, si) => {
+          const badgeContent = s.rank === 1
+            ? '<i class="bi bi-trophy-fill"></i>'
+            : s.rank;
           return (
-            '<div class="rank-row" onclick="pickStudent(\'' +
-            escapeJs(cls) + '\',\'' + escapeJs(s.name) + '\',' + s.rank + ')">' +
-            '<div class="rank-badge rank-' + s.rank + '">' + rankLabel(s.rank) + '</div>' +
-            '<div class="rank-info">' +
-            '<div class="rank-name">' + escapeHtml(s.name) + '</div>' +
-            '<div class="rank-mark">' + escapeHtml(formatMark(s)) + '</div>' +
-            '</div>' +
-            '<div class="rank-action"><i class="bi bi-download"></i></div>' +
+            '<div class="rank-mini rank-' + s.rank + '" ' +
+                 'style="animation:fadeUp .5s var(--ease) ' + ((ci * .05) + (si * .08)) + 's both" ' +
+                 'onclick="pickStudent(\'' + escapeJs(cls) + '\',\'' + escapeJs(s.name) + '\',' + s.rank + ')">' +
+              '<div class="rank-mini-badge">' + badgeContent + '</div>' +
+              '<div class="rank-mini-name" title="' + escapeHtml(s.name) + '">' + escapeHtml(s.name) + '</div>' +
+              '<div class="rank-mini-mark">' + pct(s) + '%</div>' +
             '</div>'
           );
         }).join('');
+
         return (
           '<div class="class-board">' +
-          '<h5>Class ' + escapeHtml(cls) + ' <span>Top 3</span></h5>' +
-          rows +
+            '<h5>' +
+              '<span class="class-chip">Class ' + escapeHtml(cls) + '</span>' +
+              '<span class="top-chip">Top 3</span>' +
+            '</h5>' +
+            '<div class="rank-mini-grid">' + tiles + '</div>' +
           '</div>'
         );
       }).join('');
@@ -544,11 +1025,11 @@
     function populateClassDropdown() {
       classSelect.innerHTML = '<option value="">-- ക്ലാസ് തിരഞ്ഞെടുക്കൂ --</option>';
       classSelect.disabled = false;
-      Object.keys(classesData).sort(function (a, b) {
+      Object.keys(classesData).sort((a, b) => {
         const na = parseInt(a, 10), nb = parseInt(b, 10);
         if (!isNaN(na) && !isNaN(nb)) return na - nb;
         return String(a).localeCompare(String(b));
-      }).forEach(function (cls) {
+      }).forEach(cls => {
         classSelect.appendChild(new Option('Class ' + cls, cls));
       });
     }
@@ -558,9 +1039,9 @@
       studentSelect.innerHTML = '<option value="">-- ടോപ്പർ തിരഞ്ഞെടുക്കുക --</option>';
       studentSelect.disabled = !cls;
       if (!cls || !classesData[cls]) return;
-      classesData[cls].forEach(function (s, idx) {
+      classesData[cls].forEach((s, idx) => {
         studentSelect.appendChild(
-          new Option(s.name + ' — ' + rankLabel(s.rank) + ' (' + formatMark(s) + ')', String(idx))
+          new Option(s.name + '  ·  ' + rankLabel(s.rank) + '  ·  ' + formatMark(s), String(idx))
         );
       });
     }
@@ -571,22 +1052,13 @@
       updateStudentList();
     }
 
-    function escapeHtml(s) {
-      return String(s)
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-    function escapeJs(s) {
-      return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-    }
-
+    /* ═══════════ SELECTION ═══════════ */
     window.pickStudent = function (cls, name, rank) {
       const list = classesData[cls] || [];
-      const s = list.find(function (x) {
-        return x.name === name && Number(x.rank) === Number(rank);
-      }) || list.find(function (x) { return x.name === name; });
+      const s = list.find(x => x.name === name && Number(x.rank) === Number(rank))
+             || list.find(x => x.name === name);
       if (!s) return;
-      selectedStudent = Object.assign({}, s);
+      selectedStudent = { ...s };
       triggerSplitAnimation(selectedStudent);
     };
 
@@ -595,34 +1067,43 @@
       const idx = studentSelect.value;
       if (!cls || idx === '') {
         const form = document.getElementById('selectionForm');
-        form.style.transform = 'translateX(5px)';
-        setTimeout(function () { form.style.transform = 'translateX(-5px)'; }, 100);
-        setTimeout(function () { form.style.transform = 'translateX(0)'; }, 200);
+        form.animate([
+          { transform: 'translateX(0)' },
+          { transform: 'translateX(-6px)' },
+          { transform: 'translateX(6px)' },
+          { transform: 'translateX(0)' }
+        ], { duration: 320, easing: 'ease-in-out' });
+        showToast('ക്ലാസും ടോപ്പറും തിരഞ്ഞെടുക്കുക', 'info');
         return;
       }
-      selectedStudent = Object.assign({}, classesData[cls][parseInt(idx, 10)]);
+      selectedStudent = { ...classesData[cls][parseInt(idx, 10)] };
       triggerSplitAnimation(selectedStudent);
     };
 
     function triggerSplitAnimation(student) {
-      if (window.innerWidth > 768 && typeof confetti === 'function') {
-        confetti({ particleCount: 80, spread: 70, origin: { y: 0.5 }, colors: ['#FBBF24', '#06b6d4'] });
+      if (typeof confetti === 'function') {
+        confetti({
+          particleCount: 90, spread: 75, origin: { y: 0.5 },
+          colors: ['#FBBF24', '#06b6d4', '#ec4899', '#10b981']
+        });
       }
+
       const key = 'photo_' + student.class + '_' + student.name;
       const saved = localStorage.getItem(key);
-      if (saved) {
-        uploadedPhoto = saved;
-        document.getElementById('studentPhoto').src = saved;
-      } else {
-        uploadedPhoto = null;
-        document.getElementById('studentPhoto').src = '';
-      }
+      const photoEl = document.getElementById('studentPhoto');
+      if (saved) { uploadedPhoto = saved; photoEl.src = saved; }
+      else { uploadedPhoto = null; photoEl.removeAttribute('src'); }
+
       document.getElementById('selectedNameDisplay').textContent = student.name;
-      document.getElementById('selectedMeta').textContent =
-        'Class ' + student.class + ' · ' + rankLabel(student.rank) + ' · ' + formatMark(student);
+      document.getElementById('selectedMeta').innerHTML =
+        '<span class="chip">Class ' + escapeHtml(student.class) + '</span>' +
+        '<span class="chip">' + rankLabel(student.rank) + '</span>' +
+        '<span class="chip">' + pct(student) + '%</span>';
+
       document.getElementById('splitContainer').classList.add('split-active');
+
       if (window.innerWidth < 992) {
-        setTimeout(function () { window.scrollTo({ top: 0, behavior: 'smooth' }); }, 100);
+        setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 80);
       }
     }
 
@@ -639,33 +1120,30 @@
       uploadedPhoto = null;
     };
 
+    /* ═══════════ PHOTO / CROP ═══════════ */
     window.openCropModal = function () {
       if (!selectedStudent) return;
-      const fileInput = document.createElement('input');
-      fileInput.type = 'file';
-      fileInput.accept = 'image/*';
-      fileInput.onchange = function (e) {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.onchange = (e) => {
         currentFileToCrop = e.target.files[0];
-        if (!currentFileToCrop) return;
-        bsCropModal.show();
+        if (currentFileToCrop) bsCropModal.show();
       };
-      fileInput.click();
+      input.click();
     };
 
-    document.getElementById('cropModal').addEventListener('shown.bs.modal', function () {
+    document.getElementById('cropModal').addEventListener('shown.bs.modal', () => {
       if (!currentFileToCrop) return;
       const reader = new FileReader();
-      reader.onload = function (ev) {
+      reader.onload = (ev) => {
         const img = document.getElementById('modalCropImage');
         img.src = ev.target.result;
-        img.onload = function () {
+        img.onload = () => {
           if (cropperInstance) cropperInstance.destroy();
           cropperInstance = new Cropper(img, {
-            aspectRatio: 4 / 5,
-            viewMode: 1,
-            dragMode: 'move',
-            autoCropArea: 0.9,
-            responsive: true
+            aspectRatio: 4 / 5, viewMode: 1, dragMode: 'move',
+            autoCropArea: 0.9, responsive: true
           });
         };
       };
@@ -682,31 +1160,34 @@
       bsCropModal.hide();
       cropperInstance.destroy();
       cropperInstance = null;
+      showToast('ഫോട്ടോ സേവ് ചെയ്തു', 'success');
     }
 
-    function showLoading(t) {
-      document.getElementById('loadingText').textContent = t;
-      document.getElementById('loading').style.display = 'flex';
+    /* ═══════════ LOADING ═══════════ */
+    function showLoading(text) {
+      document.getElementById('loadingText').textContent = text;
+      document.getElementById('loading').classList.add('active');
     }
     function hideLoading() {
-      document.getElementById('loading').style.display = 'none';
+      document.getElementById('loading').classList.remove('active');
     }
 
+    /* ═══════════ IMAGE LOADER ═══════════ */
     function loadImage(src) {
-      return new Promise(function (resolve, reject) {
+      return new Promise((resolve, reject) => {
         const img = new Image();
         img.crossOrigin = 'anonymous';
-        img.onload = function () { resolve(img); };
+        img.onload = () => resolve(img);
         img.onerror = reject;
         img.src = src;
       });
     }
 
-    async function renderCertificateCanvas(name, cls, photo, rank, markText) {
+    /* ═══════════ RENDER CANVAS ═══════════ */
+    async function renderCertificateCanvas(name, cls, photo, rank, markText, percent) {
       const w = 1600, h = 2000;
       const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
+      canvas.width = w; canvas.height = h;
       const ctx = canvas.getContext('2d');
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
@@ -715,8 +1196,9 @@
         const bg = await loadImage(CERT_BG);
         ctx.drawImage(bg, 0, 0, w, h);
       } catch (e) {
-        ctx.fillStyle = '#4a0040';
-        ctx.fillRect(0, 0, w, h);
+        const g = ctx.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, '#3b0a45'); g.addColorStop(1, '#0b0712');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
       }
 
       if (photo) {
@@ -736,11 +1218,8 @@
           ctx.closePath();
           ctx.clip();
           let dw, dh;
-          if (img.width / img.height > pw / ph) {
-            dh = ph; dw = img.width * (dh / img.height);
-          } else {
-            dw = pw; dh = img.height * (dw / img.width);
-          }
+          if (img.width / img.height > pw / ph) { dh = ph; dw = img.width * (dh / img.height); }
+          else { dw = pw; dh = img.height * (dw / img.width); }
           ctx.drawImage(img, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh);
           ctx.restore();
         } catch (e) {}
@@ -748,6 +1227,10 @@
 
       const textX = 800;
       ctx.textAlign = 'left';
+      ctx.shadowColor = 'rgba(0,0,0,0.6)';
+      ctx.shadowBlur = 20;
+      ctx.shadowOffsetY = 4;
+
       ctx.fillStyle = '#FFD700';
       ctx.font = '900 56px "Hanken Grotesk", sans-serif';
       const parts = String(name).split(' ');
@@ -766,86 +1249,122 @@
       ctx.font = '700 40px "Hanken Grotesk", sans-serif';
       ctx.fillText(rankLabel(rank) + '  ·  ' + (markText || ''), textX, 1030);
 
+      if (percent) {
+        ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+        ctx.fillStyle = 'rgba(251,191,36,0.15)';
+        const bW = 220, bH = 64, bX = textX, bY = 1080, rr = 32;
+        ctx.beginPath();
+        ctx.moveTo(bX + rr, bY);
+        ctx.lineTo(bX + bW - rr, bY);
+        ctx.quadraticCurveTo(bX + bW, bY, bX + bW, bY + rr);
+        ctx.lineTo(bX + bW, bY + bH - rr);
+        ctx.quadraticCurveTo(bX + bW, bY + bH, bX + bW - rr, bY + bH);
+        ctx.lineTo(bX + rr, bY + bH);
+        ctx.quadraticCurveTo(bX, bY + bH, bX, bY + bH - rr);
+        ctx.lineTo(bX, bY + rr);
+        ctx.quadraticCurveTo(bX, bY, bX + rr, bY);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#FBBF24';
+        ctx.font = '900 38px "Hanken Grotesk", sans-serif';
+        ctx.fillText(percent + '%', bX + 30, bY + 46);
+      }
+
       return canvas;
     }
 
+    /* ═══════════ PREVIEW ═══════════ */
     window.previewCertificate = async function () {
       if (!selectedStudent) return;
       showLoading('Generating poster...');
       try {
         await document.fonts.ready;
         const canvas = await renderCertificateCanvas(
-          selectedStudent.name,
-          selectedStudent.class,
-          uploadedPhoto,
-          selectedStudent.rank,
-          formatMark(selectedStudent)
+          selectedStudent.name, selectedStudent.class, uploadedPhoto,
+          selectedStudent.rank, formatMark(selectedStudent), pct(selectedStudent)
         );
         hideLoading();
+
         const pCanvas = document.getElementById('previewCanvas');
-        pCanvas.width = 800;
-        pCanvas.height = 1000;
+        pCanvas.width = 800; pCanvas.height = 1000;
         pCanvas.getContext('2d').drawImage(canvas, 0, 0, 1600, 2000, 0, 0, 800, 1000);
-        document.getElementById('certificatePreview').style.display = 'block';
+
+        const overlay = document.getElementById('certificatePreview');
+        overlay.classList.add('active');
+        overlay.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+
         const old = document.querySelector('.preview-buttons');
         if (old) old.remove();
+
         const btnDiv = document.createElement('div');
         btnDiv.className = 'preview-buttons';
         btnDiv.innerHTML =
-          '<button class="download-btn" type="button" onclick="downloadCertificate()"><i class="bi bi-download"></i> Download</button>' +
-          '<button class="share-btn" type="button" onclick="sharePoster()"><i class="bi bi-share-fill"></i> Share</button>';
-        document.getElementById('certificatePreview').appendChild(btnDiv);
+          '<button class="download-btn" type="button" onclick="downloadCertificate()">' +
+            '<i class="bi bi-download"></i> Download' +
+          '</button>' +
+          '<button class="share-btn" type="button" onclick="sharePoster()">' +
+            '<i class="bi bi-share-fill"></i> Share' +
+          '</button>';
+        overlay.appendChild(btnDiv);
+
+        if (typeof confetti === 'function') {
+          confetti({ particleCount: 60, spread: 60, origin: { y: 0.3 },
+            colors: ['#FBBF24', '#06b6d4', '#10b981'] });
+        }
       } catch (e) {
-        hideLoading();
-        alert('Error generating poster');
+        console.error(e); hideLoading();
+        showToast('Poster generate ചെയ്യാൻ കഴിഞ്ഞില്ല', 'error');
       }
     };
 
     window.closeCertificatePreview = function () {
-      document.getElementById('certificatePreview').style.display = 'none';
+      const overlay = document.getElementById('certificatePreview');
+      overlay.classList.remove('active');
+      overlay.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
       const btns = document.querySelector('.preview-buttons');
       if (btns) btns.remove();
     };
 
+    /* ═══════════ DOWNLOAD ═══════════ */
     window.downloadCertificate = async function () {
       if (!selectedStudent) return;
       showLoading('Creating file...');
       try {
         await document.fonts.ready;
         const canvas = await renderCertificateCanvas(
-          selectedStudent.name,
-          selectedStudent.class,
-          uploadedPhoto,
-          selectedStudent.rank,
-          formatMark(selectedStudent)
+          selectedStudent.name, selectedStudent.class, uploadedPhoto,
+          selectedStudent.rank, formatMark(selectedStudent), pct(selectedStudent)
         );
         const img = canvas.toDataURL('image/jpeg', 0.92);
         const a = document.createElement('a');
         a.href = img;
         a.download = 'Noorussalam_Class' + selectedStudent.class + '_' +
-          selectedStudent.name.replace(/\s+/g, '_') + '.jpg';
+                     selectedStudent.name.replace(/\s+/g, '_') + '.jpg';
         a.click();
-        if (typeof confetti === 'function') confetti({ particleCount: 100, spread: 80, origin: { y: 0.6 } });
+        if (typeof confetti === 'function') {
+          confetti({ particleCount: 120, spread: 90, origin: { y: 0.6 },
+            colors: ['#FBBF24', '#06b6d4', '#ec4899', '#10b981'] });
+        }
+        showToast('Poster ഡൗൺലോഡ് ചെയ്തു!', 'success');
         hideLoading();
       } catch (e) {
-        hideLoading();
-        alert('Download failed');
+        console.error(e); hideLoading();
+        showToast('Download failed', 'error');
       }
     };
 
+    /* ═══════════ SHARE ═══════════ */
     window.sharePoster = async function () {
       if (!selectedStudent) return;
       showLoading('Preparing to share...');
       try {
         await document.fonts.ready;
         const canvas = await renderCertificateCanvas(
-          selectedStudent.name,
-          selectedStudent.class,
-          uploadedPhoto,
-          selectedStudent.rank,
-          formatMark(selectedStudent)
+          selectedStudent.name, selectedStudent.class, uploadedPhoto,
+          selectedStudent.rank, formatMark(selectedStudent), pct(selectedStudent)
         );
-        canvas.toBlob(async function (blob) {
+        canvas.toBlob(async (blob) => {
           const file = new File([blob], 'topper_poster.jpg', { type: 'image/jpeg' });
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
             await navigator.share({
@@ -854,12 +1373,13 @@
               text: 'Congratulations to ' + selectedStudent.name + '!'
             });
           } else {
-            alert('ഈ ബ്രൗസറിൽ Share ലഭ്യമല്ല. Download ഉപയോഗിക്കുക.');
+            showToast('ഈ ബ്രൗസറിൽ Share ലഭ്യമല്ല — Download ഉപയോഗിക്കുക', 'info', 4000);
           }
           hideLoading();
         }, 'image/jpeg', 0.9);
       } catch (e) {
         hideLoading();
+        if (e.name !== 'AbortError') showToast('Share failed', 'error');
       }
     };
 
