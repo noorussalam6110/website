@@ -45,19 +45,20 @@
       -webkit-font-smoothing: antialiased;
     }
 
+    /* Mobile Optimization: Reduce heavy blurs on smaller screens */
     body::before, body::after {
       content: ''; position: fixed; border-radius: 50%; pointer-events: none;
-      filter: blur(120px); z-index: -1; will-change: transform;
+      filter: blur(100px); z-index: -1; will-change: transform;
     }
     body::before {
-      width: 500px; height: 500px;
-      background: radial-gradient(circle, rgba(251,191,36,.14), transparent 70%);
-      top: -180px; left: -180px; animation: float 16s infinite alternate ease-in-out;
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(251,191,36,.12), transparent 70%);
+      top: -150px; left: -150px; animation: float 16s infinite alternate ease-in-out;
     }
     body::after {
-      width: 600px; height: 600px;
-      background: radial-gradient(circle, rgba(6,182,212,.10), transparent 70%);
-      bottom: -200px; right: -200px; animation: float 20s -7s infinite alternate ease-in-out;
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(6,182,212,.08), transparent 70%);
+      bottom: -150px; right: -150px; animation: float 20s -7s infinite alternate ease-in-out;
     }
     @keyframes float {
       0% { transform: translate(0,0) scale(1); }
@@ -73,8 +74,8 @@
 
     .glass {
       background: var(--panel-bg);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border: 1px solid var(--glass-border);
       border-radius: 24px;
       box-shadow: 0 20px 50px -20px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,.04);
@@ -105,6 +106,7 @@
       gap: 9px; cursor: pointer; position: relative; overflow: hidden;
       transition: transform .25s var(--ease), box-shadow .25s, background .25s, border-color .25s;
       text-decoration: none; line-height: 1; user-select: none;
+      touch-action: manipulation; /* Mobile Optimization */
     }
     .btn-liquid {
       background: linear-gradient(135deg, #fcd34d, #fbbf24, #f59e0b);
@@ -270,6 +272,7 @@
       flex-direction: column;
       align-items: center;
       gap: 5px;
+      touch-action: manipulation;
     }
     .rank-mini::before {
       content: ''; position: absolute; inset: 0; pointer-events: none;
@@ -327,7 +330,7 @@
       margin-top: auto;
     }
 
-    /* ─── Silent skeleton (no backend wording) ─── */
+    /* ─── Silent skeleton ─── */
     .skeleton-card {
       background: rgba(255,255,255,.02);
       border: 1px solid rgba(255,255,255,.06);
@@ -455,6 +458,8 @@
     .upload-overlay i { font-size: 1.8rem; color: var(--gold); }
     .upload-overlay span { font-size: .75rem; font-weight: 700; }
     @media (hover: hover) { .photo-container:hover .upload-overlay { opacity: 1; } }
+    /* Mobile tap to show overlay */
+    @media (hover: none) { .photo-container:active .upload-overlay { opacity: 1; } }
 
     .photo-hint {
       font-size: .78rem; color: var(--muted-soft);
@@ -479,15 +484,16 @@
     .crop-modal-dialog { max-width: 520px; width: 95%; }
     .crop-container {
       background: #000; border-radius: 12px; overflow: hidden;
-      height: 62vh; min-height: 400px; width: 100%;
+      height: 60vh; min-height: 300px; width: 100%;
     }
     .crop-container img { display: block; max-width: 100%; }
 
     /* ═══════════ CERTIFICATE PREVIEW ═══════════ */
     #certificatePreview {
       display: none; position: fixed; inset: 0;
-      background: rgba(11,7,18,.98); backdrop-filter: blur(10px);
+      background: rgba(11,7,18,.98); backdrop-filter: blur(8px);
       z-index: 10000; overflow: auto; padding: 20px;
+      -webkit-overflow-scrolling: touch; /* iOS smooth scrolling */
     }
     #certificatePreview.active { display: block; animation: fadeIn .3s ease; }
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -521,6 +527,7 @@
       border: 1px solid rgba(255,255,255,.12);
       box-shadow: 0 20px 50px -10px rgba(0,0,0,.6);
       animation: slideUp .4s var(--ease) .15s both;
+      width: max-content;
     }
     @keyframes slideUp {
       from { opacity: 0; transform: translate(-50%, 20px); }
@@ -530,6 +537,7 @@
       padding: 12px 22px; border-radius: 40px; font-weight: 700; border: none;
       cursor: pointer; display: flex; align-items: center; gap: 8px;
       font-size: .9rem; font-family: inherit; transition: transform .2s;
+      touch-action: manipulation;
     }
     .preview-buttons button:active { transform: scale(.96); }
     .preview-buttons .download-btn { background: #fff; color: #0b0712; }
@@ -619,9 +627,10 @@
       .class-board h5 { font-size: .74rem; margin-bottom: 8px; }
       .class-board h5 .class-chip { font-size: .6rem; height: 20px; padding: 0 8px; }
       .class-board h5 .top-chip { font-size: .55rem; padding: 2px 7px; }
-      .photo-container { width: 170px; height: 170px; }
+      .photo-container { width: 160px; height: 160px; }
       .preview-name { font-size: 1.15rem; }
       .btn-liquid, .btn-glass { padding: 13px 18px; font-size: .92rem; }
+      .preview-buttons button { padding: 10px 16px; font-size: .85rem; }
     }
 
     @media (max-width: 380px) {
@@ -810,7 +819,7 @@
       { class: '3', name: 'Sahal P', mark: 280, total: 350, rank: 3 }
     ];
 
-    /* ═══════════ STATE ═══════════ */
+    /* ═══════════ STATE & CACHE ═══════════ */
     let allRows = [];
     let classesData = {};
     let selectedStudent = null;
@@ -818,6 +827,22 @@
     let cropperInstance = null;
     let currentFileToCrop = null;
     let bsCropModal = null;
+
+    // Image Cache for Mobile Performance
+    const imageCache = {};
+    function loadImage(src) {
+      if (imageCache[src]) return Promise.resolve(imageCache[src]);
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          imageCache[src] = img;
+          resolve(img);
+        };
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
 
     const classSelect = document.getElementById('classSelect');
     const studentSelect = document.getElementById('studentSelect');
@@ -917,9 +942,7 @@
         total: headers.indexOf('total'),
         rank: headers.indexOf('rank')
       };
-      if (idx.class < 0 || idx.name < 0) {
-        throw new Error('Invalid sheet columns');
-      }
+      if (idx.class < 0 || idx.name < 0) throw new Error('Invalid sheet columns');
       const out = [];
       for (let r = 1; r < csvRows.length; r++) {
         const line = csvRows[r];
@@ -955,13 +978,10 @@
       return map;
     }
 
-    /* ═══════════ LOAD (silent — no backend hints) ═══════════ */
+    /* ═══════════ LOAD ═══════════ */
     async function loadFromSheet() {
       if (!SHEET_CSV || SHEET_CSV.indexOf('PASTE_') === 0) {
-        allRows = FALLBACK.slice();
-        classesData = buildClassesData(allRows);
-        renderAll();
-        return;
+        allRows = FALLBACK.slice(); classesData = buildClassesData(allRows); renderAll(); return;
       }
       try {
         const res = await fetch(SHEET_CSV, { cache: 'no-store' });
@@ -969,18 +989,13 @@
         const text = await res.text();
         const parsed = rowsToStudents(parseCsv(text));
         if (!parsed.length) throw new Error('empty');
-        allRows = parsed;
-        classesData = buildClassesData(allRows);
-        renderAll();
+        allRows = parsed; classesData = buildClassesData(allRows); renderAll();
       } catch (e) {
-        // Silent fallback — no UI hint
-        allRows = FALLBACK.slice();
-        classesData = buildClassesData(allRows);
-        renderAll();
+        allRows = FALLBACK.slice(); classesData = buildClassesData(allRows); renderAll();
       }
     }
 
-    /* ═══════════ RENDER BOARDS (Compact mini tiles) ═══════════ */
+    /* ═══════════ RENDER BOARDS ═══════════ */
     function renderBoards() {
       const list = document.getElementById('boardsList');
       const classes = Object.keys(classesData).sort((a, b) => {
@@ -996,9 +1011,7 @@
       list.innerHTML = classes.map((cls, ci) => {
         const students = classesData[cls] || [];
         const tiles = students.map((s, si) => {
-          const badgeContent = s.rank === 1
-            ? '<i class="bi bi-trophy-fill"></i>'
-            : s.rank;
+          const badgeContent = s.rank === 1 ? '<i class="bi bi-trophy-fill"></i>' : s.rank;
           return (
             '<div class="rank-mini rank-' + s.rank + '" ' +
                  'style="animation:fadeUp .5s var(--ease) ' + ((ci * .05) + (si * .08)) + 's both" ' +
@@ -1172,18 +1185,7 @@
       document.getElementById('loading').classList.remove('active');
     }
 
-    /* ═══════════ IMAGE LOADER ═══════════ */
-    function loadImage(src) {
-      return new Promise((resolve, reject) => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => resolve(img);
-        img.onerror = reject;
-        img.src = src;
-      });
-    }
-
-    /* ═══════════ RENDER CANVAS (UPDATED) ═══════════ */
+    /* ═══════════ RENDER CANVAS ═══════════ */
     async function renderCertificateCanvas(name, cls, photo, rank) {
       const w = 1080, h = 1350;
       const canvas = document.createElement('canvas');
@@ -1192,7 +1194,7 @@
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
 
-      // ബാക്ക്ഗ്രൗണ്ട്
+      // Background (Cached)
       try {
         const bg = await loadImage(CERT_BG);
         ctx.drawImage(bg, 0, 0, w, h);
@@ -1202,21 +1204,21 @@
         ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
       }
 
-      // ഫോട്ടോ (മുകളിൽ ഇടത് മൂല വലുതായി റൗണ്ട് ചെയ്തത്)
+      // Photo (Top-Right Rounded, Cached)
       if (photo) {
         try {
           const img = await loadImage(photo);
           ctx.save();
           
-          const px = 90, py = 180, pw = 420, ph = 525, r = 120; // r കൂട്ടി
+          const px = 80, py = 180, pw = 380, ph = 475, r = 120;
           
+          // Clip Path: Top-Left Square, Top-Right Rounded
           ctx.beginPath();
-          ctx.moveTo(px + r, py); // തുടക്കം: മുകളിൽ ഇടത് വശത്ത് നിന്ന് അൽപ്പം വലത്തോട്ട്
-          ctx.lineTo(px + pw, py); // മുകളിലേക്ക് വലത്തേക്ക്
-          ctx.lineTo(px + pw, py + ph); // വലതുവശം താഴേക്ക്
-          ctx.lineTo(px, py + ph); // അടിഭാഗം ഇടത്തേക്ക്
-          ctx.lineTo(px, py + r); // ഇടതുവശം മുകളിലേക്ക് (വളവ് തുടങ്ങുന്നിടം വരെ)
-          ctx.quadraticCurveTo(px, py, px + r, py); // മുകളിൽ ഇടത് മൂലയിലെ വളവ്
+          ctx.moveTo(px, py); // Top-Left
+          ctx.lineTo(px + pw - r, py); // Line to Top-Right minus radius
+          ctx.quadraticCurveTo(px + pw, py, px + pw, py + r); // Curve Top-Right
+          ctx.lineTo(px + pw, py + ph); // Line to Bottom-Right
+          ctx.lineTo(px, py + ph); // Line to Bottom-Left
           ctx.closePath();
           ctx.clip();
 
@@ -1226,37 +1228,35 @@
           ctx.drawImage(img, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh);
           ctx.restore();
 
-          // വെള്ള ബോർഡർ
+          // White Border matching the path
           ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 12;
+          ctx.lineWidth = 10;
           ctx.beginPath();
-          ctx.moveTo(px + r, py);
-          ctx.lineTo(px + pw, py);
+          ctx.moveTo(px, py);
+          ctx.lineTo(px + pw - r, py);
+          ctx.quadraticCurveTo(px + pw, py, px + pw, py + r);
           ctx.lineTo(px + pw, py + ph);
           ctx.lineTo(px, py + ph);
-          ctx.lineTo(px, py + r);
-          ctx.quadraticCurveTo(px, py, px + r, py);
           ctx.closePath();
           ctx.stroke();
 
         } catch (e) { console.error("Photo load error", e); }
       }
 
-      // ടെക്സ്റ്റ് ക്രമീകരണങ്ങൾ (താഴേക്ക് മാറ്റി)
+      // Text Settings
       ctx.textAlign = 'left';
       ctx.shadowColor = 'transparent';
       ctx.shadowBlur = 0;
       ctx.shadowOffsetY = 0;
 
-      const textX = 560; 
-      let startY = 520; // ടെക്സ്റ്റുകൾ താഴേക്ക് മാറ്റി
-      const lineGap = 75;
+      const textX = 520; // Aligned nicely next to the photo
+      let currentY = 260; 
+      const lineGap = 85;
 
-      // 1. പേര് (മഞ്ഞ നിറം, ബോൾഡ്)
+      // 1. Name (Yellow, Bold)
       ctx.fillStyle = '#FFD700'; 
-      ctx.font = 'bold 48px "Montserrat", sans-serif';
+      ctx.font = 'bold 46px "Montserrat", sans-serif';
       const parts = String(name).split(' ');
-      let currentY = startY;
       if (parts.length > 1 && name.length > 15) {
         ctx.fillText(parts[0], textX, currentY);
         ctx.fillText(parts.slice(1).join(' '), textX, currentY + lineGap);
@@ -1265,25 +1265,24 @@
         ctx.fillText(name, textX, currentY);
       }
 
-      // 2. ക്ലാസ് (വെള്ള നിറം)
+      // 2. Class (White)
       ctx.fillStyle = '#ffffff'; 
-      ctx.font = 'bold 38px "Montserrat", sans-serif';
+      ctx.font = 'bold 36px "Montserrat", sans-serif';
       ctx.fillText('Class ' + cls, textX, currentY + lineGap);
 
-      // 3. അച്ചീവർ ടെക്സ്റ്റ് (വെള്ള ബോക്സിൽ)
+      // 3. Achiever Box (White Rounded Box)
       let achText = rank === 1 ? 'Gold Achiever' : (rank === 2 ? 'Silver Achiever' : 'Bronze Achiever');
       let achColor = rank === 1 ? '#D97706' : (rank === 2 ? '#475569' : '#92400E');
       
-      ctx.font = 'bold 32px "Montserrat", sans-serif';
+      ctx.font = 'bold 30px "Montserrat", sans-serif';
       const textWidth = ctx.measureText(achText).width;
-      const boxPaddingX = 30;
+      const boxPaddingX = 25;
       const boxW = textWidth + boxPaddingX * 2;
-      const boxH = 60;
+      const boxH = 56;
       const boxX = textX;
-      const boxY = currentY + lineGap * 2 - 10;
-      const boxR = 30;
+      const boxY = currentY + lineGap * 2 - 15;
+      const boxR = 28;
 
-      // വെള്ള ബോക്സ് വരയ്ക്കുന്നു
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
       ctx.moveTo(boxX + boxR, boxY);
@@ -1298,15 +1297,11 @@
       ctx.closePath();
       ctx.fill();
 
-      // ബോക്സിനുള്ളിലെ ടെക്സ്റ്റ്
+      // Box Text
       ctx.fillStyle = achColor;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(achText, boxX + boxW / 2, boxY + boxH / 2);
-      
-      // റീസെറ്റ്
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(achText, boxX + boxW / 2, boxY + boxH / 2 + 2);
 
       return canvas;
     }
