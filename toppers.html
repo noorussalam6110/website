@@ -796,7 +796,9 @@
   document.addEventListener('DOMContentLoaded', function () {
     /* ═══════════ CONFIG ═══════════ */
     const SHEET_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQO1IfDlzM3vfCzck0qEm7pJaz_4HJxPNCTDwBaQTEtrxDLSUBbPLD9ff-oxA0q9pLLKhWLzjQd9ULf/pub?gid=0&single=true&output=csv';
-    const CERT_BG = 'https://i.postimg.cc/vBJs8jT4/topper.jpg';
+    
+    // നിങ്ങളുടെ ബാക്ക്ഗ്രൗണ്ട് ഇമേജ് URL ഇവിടെ നൽകുക (നിലവിൽ നൽകിയിരിക്കുന്നത് ഒരു പർപ്പിൾ ബാക്ക്ഗ്രൗണ്ട് ആണ്)
+    const CERT_BG = 'https://i.postimg.cc/vBJs8jT4/topper.jpg'; 
 
     const FALLBACK = [
       { class: '1', name: 'Fathima Seha OT', mark: 300, total: 300, rank: 1 },
@@ -1183,91 +1185,103 @@
       });
     }
 
-    /* ═══════════ RENDER CANVAS ═══════════ */
-    async function renderCertificateCanvas(name, cls, photo, rank, markText, percent) {
-      const w = 1600, h = 2000;
+    /* ═══════════ RENDER CANVAS (UPDATED) ═══════════ */
+    async function renderCertificateCanvas(name, cls, photo) {
+      // പോസ്റ്ററിന്റെ വലിപ്പം (Reference image ന്റെ അനുപാതത്തിൽ)
+      const w = 1080, h = 1350;
       const canvas = document.createElement('canvas');
       canvas.width = w; canvas.height = h;
       const ctx = canvas.getContext('2d');
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
 
+      // ബാക്ക്ഗ്രൗണ്ട് വരയ്ക്കുന്നു
       try {
         const bg = await loadImage(CERT_BG);
         ctx.drawImage(bg, 0, 0, w, h);
       } catch (e) {
+        // ബാക്ക്ഗ്രൗണ്ട് ഇമേജ് ലോഡ് ആയില്ലെങ്കിൽ പർപ്പിൾ ഗ്രേഡിയന്റ് നൽകുന്നു
         const g = ctx.createLinearGradient(0, 0, w, h);
-        g.addColorStop(0, '#3b0a45'); g.addColorStop(1, '#0b0712');
+        g.addColorStop(0, '#5a0b4d'); g.addColorStop(1, '#2b0524');
         ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
       }
 
+      // ഫോട്ടോ വരയ്ക്കുന്നു (വലതുവശത്തേക്ക് മാറ്റി, വെള്ള ബോർഡർ നൽകി)
       if (photo) {
         try {
           const img = await loadImage(photo);
           ctx.save();
-          const px = 160, py = 220, pw = 620, ph = 775, r = 110;
+          
+          // ഫോട്ടോയുടെ സ്ഥാനവും വലിപ്പവും (Reference image പ്രകാരം)
+          const px = 80, py = 150, pw = 420, ph = 525, r = 40;
+          
+          // റൗണ്ടഡ് റെക്ടാങ്കിൾ ക്ലിപ്പിംഗ് പാത്ത്
           ctx.beginPath();
           ctx.moveTo(px + r, py);
           ctx.lineTo(px + pw - r, py);
           ctx.quadraticCurveTo(px + pw, py, px + pw, py + r);
           ctx.lineTo(px + pw, py + ph - r);
           ctx.quadraticCurveTo(px + pw, py + ph, px + pw - r, py + ph);
-          ctx.lineTo(px, py + ph);
+          ctx.lineTo(px + r, py + ph);
+          ctx.quadraticCurveTo(px, py + ph, px, py + ph - r);
           ctx.lineTo(px, py + r);
           ctx.quadraticCurveTo(px, py, px + r, py);
           ctx.closePath();
           ctx.clip();
+
+          // ഫോട്ടോ ക്രോപ്പ് ചെയ്ത് വരയ്ക്കുന്നു
           let dw, dh;
           if (img.width / img.height > pw / ph) { dh = ph; dw = img.width * (dh / img.height); }
           else { dw = pw; dh = img.height * (dw / img.width); }
           ctx.drawImage(img, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh);
           ctx.restore();
-        } catch (e) {}
+
+          // വെള്ള ബോർഡർ നൽകുന്നു
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 12;
+          ctx.beginPath();
+          ctx.moveTo(px + r, py);
+          ctx.lineTo(px + pw - r, py);
+          ctx.quadraticCurveTo(px + pw, py, px + pw, py + r);
+          ctx.lineTo(px + pw, py + ph - r);
+          ctx.quadraticCurveTo(px + pw, py + ph, px + pw - r, py + ph);
+          ctx.lineTo(px + r, py + ph);
+          ctx.quadraticCurveTo(px, py + ph, px, py + ph - r);
+          ctx.lineTo(px, py + r);
+          ctx.quadraticCurveTo(px, py, px + r, py);
+          ctx.closePath();
+          ctx.stroke();
+
+        } catch (e) {
+          console.error("Photo load error", e);
+        }
       }
 
-      const textX = 800;
+      // ടെക്സ്റ്റുകൾ വരയ്ക്കുന്നു (ഷാഡോ ഒഴിവാക്കി)
       ctx.textAlign = 'left';
-      ctx.shadowColor = 'rgba(0,0,0,0.6)';
-      ctx.shadowBlur = 20;
-      ctx.shadowOffsetY = 4;
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
 
-      ctx.fillStyle = '#FFD700';
-      ctx.font = '900 56px "Hanken Grotesk", sans-serif';
+      // കുട്ടിയുടെ പേര് (മഞ്ഞ നിറം, Bold)
+      ctx.fillStyle = '#FFD700'; 
+      ctx.font = 'bold 64px "Hanken Grotesk", sans-serif';
+      
+      const textX = 550; // വലതുവശത്തേക്ക് സ്ഥാനം മാറ്റി
       const parts = String(name).split(' ');
+      
+      // പേര് വളരെ വലുതാണെങ്കിൽ രണ്ട് വരികളായി വരയ്ക്കാൻ
       if (parts.length > 1 && name.length > 15) {
-        ctx.fillText(parts[0], textX, 800);
-        ctx.fillText(parts.slice(1).join(' '), textX, 870);
+        ctx.fillText(parts[0], textX, 320);
+        ctx.fillText(parts.slice(1).join(' '), textX, 395);
       } else {
-        ctx.fillText(name, textX, 830);
+        ctx.fillText(name, textX, 360);
       }
 
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '800 48px "Hanken Grotesk", sans-serif';
-      ctx.fillText('Class ' + cls, textX, 960);
-
-      ctx.fillStyle = '#FBBF24';
-      ctx.font = '700 40px "Hanken Grotesk", sans-serif';
-      ctx.fillText(rankLabel(rank) + '  ·  ' + (markText || ''), textX, 1030);
-
-      if (percent) {
-        ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-        ctx.fillStyle = 'rgba(251,191,36,0.15)';
-        const bW = 220, bH = 64, bX = textX, bY = 1080, rr = 32;
-        ctx.beginPath();
-        ctx.moveTo(bX + rr, bY);
-        ctx.lineTo(bX + bW - rr, bY);
-        ctx.quadraticCurveTo(bX + bW, bY, bX + bW, bY + rr);
-        ctx.lineTo(bX + bW, bY + bH - rr);
-        ctx.quadraticCurveTo(bX + bW, bY + bH, bX + bW - rr, bY + bH);
-        ctx.lineTo(bX + rr, bY + bH);
-        ctx.quadraticCurveTo(bX, bY + bH, bX, bY + bH - rr);
-        ctx.lineTo(bX, bY + rr);
-        ctx.quadraticCurveTo(bX, bY, bX + rr, bY);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#FBBF24';
-        ctx.font = '900 38px "Hanken Grotesk", sans-serif';
-        ctx.fillText(percent + '%', bX + 30, bY + 46);
-      }
+      // ക്ലാസ് (വെള്ള നിറം, കൂടുതൽ വലിയ ഫോണ്ട്)
+      ctx.fillStyle = '#ffffff'; 
+      ctx.font = 'bold 80px "Hanken Grotesk", sans-serif';
+      ctx.fillText('Class ' + cls, textX, 510);
 
       return canvas;
     }
@@ -1279,14 +1293,14 @@
       try {
         await document.fonts.ready;
         const canvas = await renderCertificateCanvas(
-          selectedStudent.name, selectedStudent.class, uploadedPhoto,
-          selectedStudent.rank, formatMark(selectedStudent), pct(selectedStudent)
+          selectedStudent.name, selectedStudent.class, uploadedPhoto
         );
         hideLoading();
 
         const pCanvas = document.getElementById('previewCanvas');
-        pCanvas.width = 800; pCanvas.height = 1000;
-        pCanvas.getContext('2d').drawImage(canvas, 0, 0, 1600, 2000, 0, 0, 800, 1000);
+        // പ്രിവ്യൂവിനായി വലിപ്പം കുറച്ച് സെറ്റ് ചെയ്യുന്നു
+        pCanvas.width = 864; pCanvas.height = 1080;
+        pCanvas.getContext('2d').drawImage(canvas, 0, 0, 1080, 1350, 0, 0, 864, 1080);
 
         const overlay = document.getElementById('certificatePreview');
         overlay.classList.add('active');
@@ -1333,8 +1347,7 @@
       try {
         await document.fonts.ready;
         const canvas = await renderCertificateCanvas(
-          selectedStudent.name, selectedStudent.class, uploadedPhoto,
-          selectedStudent.rank, formatMark(selectedStudent), pct(selectedStudent)
+          selectedStudent.name, selectedStudent.class, uploadedPhoto
         );
         const img = canvas.toDataURL('image/jpeg', 0.92);
         const a = document.createElement('a');
@@ -1361,8 +1374,7 @@
       try {
         await document.fonts.ready;
         const canvas = await renderCertificateCanvas(
-          selectedStudent.name, selectedStudent.class, uploadedPhoto,
-          selectedStudent.rank, formatMark(selectedStudent), pct(selectedStudent)
+          selectedStudent.name, selectedStudent.class, uploadedPhoto
         );
         canvas.toBlob(async (blob) => {
           const file = new File([blob], 'topper_poster.jpg', { type: 'image/jpeg' });
