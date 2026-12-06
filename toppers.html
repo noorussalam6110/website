@@ -1163,8 +1163,9 @@
 
     function saveCroppedImage() {
       if (!cropperInstance || !selectedStudent) return;
-      const cropped = cropperInstance.getCroppedCanvas({ width: 800, height: 1000 });
-      uploadedPhoto = cropped.toDataURL('image/jpeg', 0.85);
+      // HD ക്വാളിറ്റിക്കായി ഫോട്ടോ റെസല്യൂഷൻ കൂട്ടി (800x1000 -> 1600x2000)
+      const cropped = cropperInstance.getCroppedCanvas({ width: 1600, height: 2000 });
+      uploadedPhoto = cropped.toDataURL('image/jpeg', 0.95); 
       document.getElementById('studentPhoto').src = uploadedPhoto;
       localStorage.setItem('photo_' + selectedStudent.class + '_' + selectedStudent.name, uploadedPhoto);
       bsCropModal.hide();
@@ -1182,16 +1183,17 @@
       document.getElementById('loading').classList.remove('active');
     }
 
-    /* ═══════════ RENDER CANVAS ═══════════ */
+    /* ═══════════ RENDER CANVAS (HD VERSION) ═══════════ */
     async function renderCertificateCanvas(name, cls, photo, rank) {
-      const w = 1080, h = 1350;
+      // HD റെസല്യൂഷൻ (1080x1350 -> 2160x2700)
+      const w = 2160, h = 2700;
       const canvas = document.createElement('canvas');
       canvas.width = w; canvas.height = h;
       const ctx = canvas.getContext('2d');
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
 
-      // Background (Cached)
+      // Background
       try {
         const bg = await loadImage(CERT_BG);
         ctx.drawImage(bg, 0, 0, w, h);
@@ -1201,21 +1203,21 @@
         ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
       }
 
-      // Photo (Top-Right Rounded, Cached)
+      // Photo (Top-Right Rounded)
       if (photo) {
         try {
           const img = await loadImage(photo);
           ctx.save();
           
-          const px = 80, py = 180, pw = 380, ph = 475, r = 120;
+          // HD-യ്ക്ക് അനുസൃതമായി കോർഡിനേറ്റുകൾ ഇരട്ടിപ്പിച്ചു
+          const px = 160, py = 360, pw = 760, ph = 950, r = 240;
           
-          // Clip Path: Top-Left Square, Top-Right Rounded
           ctx.beginPath();
-          ctx.moveTo(px, py); // Top-Left
-          ctx.lineTo(px + pw - r, py); // Line to Top-Right minus radius
-          ctx.quadraticCurveTo(px + pw, py, px + pw, py + r); // Curve Top-Right
-          ctx.lineTo(px + pw, py + ph); // Line to Bottom-Right
-          ctx.lineTo(px, py + ph); // Line to Bottom-Left
+          ctx.moveTo(px, py); 
+          ctx.lineTo(px + pw - r, py); 
+          ctx.quadraticCurveTo(px + pw, py, px + pw, py + r); 
+          ctx.lineTo(px + pw, py + ph); 
+          ctx.lineTo(px, py + ph); 
           ctx.closePath();
           ctx.clip();
 
@@ -1225,9 +1227,9 @@
           ctx.drawImage(img, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh);
           ctx.restore();
 
-          // White Border matching the path
+          // White Border
           ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 10;
+          ctx.lineWidth = 20;
           ctx.beginPath();
           ctx.moveTo(px, py);
           ctx.lineTo(px + pw - r, py);
@@ -1246,13 +1248,14 @@
       ctx.shadowBlur = 0;
       ctx.shadowOffsetY = 0;
 
-      const textX = 520; 
-      let currentY = 480; // ടെക്സ്റ്റുകൾ കുറച്ചുകൂടി താഴേക്ക് മാറ്റി
-      const lineGap = 75;
+      // HD-യ്ക്ക് അനുസൃതമായി ടെക്സ്റ്റ് സ്ഥാനങ്ങളും വലിപ്പവും ഇരട്ടിപ്പിച്ചു
+      const textX = 1040; 
+      let currentY = 960; 
+      const lineGap = 150;
 
       // 1. Name (Yellow, Bold)
       ctx.fillStyle = '#FFD700'; 
-      ctx.font = 'bold 46px "Montserrat", sans-serif';
+      ctx.font = 'bold 92px "Montserrat", sans-serif';
       const parts = String(name).split(' ');
       if (parts.length > 1 && name.length > 15) {
         ctx.fillText(parts[0], textX, currentY);
@@ -1264,21 +1267,21 @@
 
       // 2. Class (White)
       ctx.fillStyle = '#ffffff'; 
-      ctx.font = 'bold 36px "Montserrat", sans-serif';
+      ctx.font = 'bold 72px "Montserrat", sans-serif';
       ctx.fillText('Class ' + cls, textX, currentY + lineGap);
 
       // 3. Achiever Box (White Rounded Box)
       let achText = rank === 1 ? 'Gold Achiever' : (rank === 2 ? 'Silver Achiever' : 'Bronze Achiever');
       let achColor = rank === 1 ? '#D97706' : (rank === 2 ? '#475569' : '#92400E');
       
-      ctx.font = 'bold 30px "Montserrat", sans-serif';
+      ctx.font = 'bold 60px "Montserrat", sans-serif';
       const textWidth = ctx.measureText(achText).width;
-      const boxPaddingX = 25;
+      const boxPaddingX = 50;
       const boxW = textWidth + boxPaddingX * 2;
-      const boxH = 56;
+      const boxH = 112;
       const boxX = textX;
-      const boxY = currentY + lineGap * 2 - 15;
-      const boxR = 28;
+      const boxY = currentY + lineGap * 2 - 30;
+      const boxR = 56;
 
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
@@ -1298,7 +1301,7 @@
       ctx.fillStyle = achColor;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(achText, boxX + boxW / 2, boxY + boxH / 2 + 2);
+      ctx.fillText(achText, boxX + boxW / 2, boxY + boxH / 2 + 4);
 
       return canvas;
     }
@@ -1315,8 +1318,9 @@
         hideLoading();
 
         const pCanvas = document.getElementById('previewCanvas');
+        // പ്രിവ്യൂവിനായി വലിപ്പം കുറച്ച് സെറ്റ് ചെയ്യുന്നു (HD കാൻവാസിൽ നിന്ന്)
         pCanvas.width = 864; pCanvas.height = 1080;
-        pCanvas.getContext('2d').drawImage(canvas, 0, 0, 1080, 1350, 0, 0, 864, 1080);
+        pCanvas.getContext('2d').drawImage(canvas, 0, 0, 2160, 2700, 0, 0, 864, 1080);
 
         const overlay = document.getElementById('certificatePreview');
         overlay.classList.add('active');
@@ -1330,7 +1334,7 @@
         btnDiv.className = 'preview-buttons';
         btnDiv.innerHTML =
           '<button class="download-btn" type="button" onclick="downloadCertificate()">' +
-            '<i class="bi bi-download"></i> Download' +
+            '<i class="bi bi-download"></i> Download HD' +
           '</button>' +
           '<button class="share-btn" type="button" onclick="sharePoster()">' +
             '<i class="bi bi-share-fill"></i> Share' +
@@ -1359,23 +1363,24 @@
     /* ═══════════ DOWNLOAD ═══════════ */
     window.downloadCertificate = async function () {
       if (!selectedStudent) return;
-      showLoading('Creating file...');
+      showLoading('Creating HD file...');
       try {
         await document.fonts.ready;
         const canvas = await renderCertificateCanvas(
           selectedStudent.name, selectedStudent.class, uploadedPhoto, selectedStudent.rank
         );
-        const img = canvas.toDataURL('image/jpeg', 0.92);
+        // HD ക്വാളിറ്റി (0.95)
+        const img = canvas.toDataURL('image/jpeg', 0.95);
         const a = document.createElement('a');
         a.href = img;
-        a.download = 'Noorussalam_Class' + selectedStudent.class + '_' +
+        a.download = 'Noorussalam_HD_Class' + selectedStudent.class + '_' +
                      selectedStudent.name.replace(/\s+/g, '_') + '.jpg';
         a.click();
         if (typeof confetti === 'function') {
           confetti({ particleCount: 120, spread: 90, origin: { y: 0.6 },
             colors: ['#FBBF24', '#06b6d4', '#ec4899', '#10b981'] });
         }
-        showToast('Poster ഡൗൺലോഡ് ചെയ്തു!', 'success');
+        showToast('HD Poster ഡൗൺലോഡ് ചെയ്തു!', 'success');
         hideLoading();
       } catch (e) {
         console.error(e); hideLoading();
@@ -1404,7 +1409,7 @@
             showToast('ഈ ബ്രൗസറിൽ Share ലഭ്യമല്ല — Download ഉപയോഗിക്കുക', 'info', 4000);
           }
           hideLoading();
-        }, 'image/jpeg', 0.9);
+        }, 'image/jpeg', 0.95);
       } catch (e) {
         hideLoading();
         if (e.name !== 'AbortError') showToast('Share failed', 'error');
