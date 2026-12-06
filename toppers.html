@@ -9,7 +9,6 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- Added Montserrat for the poster text -->
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600;700;800&family=Montserrat:wght@700;800&family=Unbounded:wght@600;700;800&family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
@@ -1203,13 +1202,13 @@
         ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
       }
 
-      // ഫോട്ടോ (മുകളിൽ ഇടത് മൂല മാത്രം റൗണ്ട് ചെയ്തത്)
+      // ഫോട്ടോ (മുകളിൽ ഇടത് മൂല വലുതായി റൗണ്ട് ചെയ്തത്)
       if (photo) {
         try {
           const img = await loadImage(photo);
           ctx.save();
           
-          const px = 90, py = 180, pw = 420, ph = 525, r = 60; 
+          const px = 90, py = 180, pw = 420, ph = 525, r = 120; // r കൂട്ടി
           
           ctx.beginPath();
           ctx.moveTo(px + r, py); // തുടക്കം: മുകളിൽ ഇടത് വശത്ത് നിന്ന് അൽപ്പം വലത്തോട്ട്
@@ -1229,7 +1228,7 @@
 
           // വെള്ള ബോർഡർ
           ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 10;
+          ctx.lineWidth = 12;
           ctx.beginPath();
           ctx.moveTo(px + r, py);
           ctx.lineTo(px + pw, py);
@@ -1243,39 +1242,71 @@
         } catch (e) { console.error("Photo load error", e); }
       }
 
-      // ടെക്സ്റ്റ് ക്രമീകരണങ്ങൾ
+      // ടെക്സ്റ്റ് ക്രമീകരണങ്ങൾ (താഴേക്ക് മാറ്റി)
       ctx.textAlign = 'left';
       ctx.shadowColor = 'transparent';
       ctx.shadowBlur = 0;
       ctx.shadowOffsetY = 0;
 
-      const textX = 560; // ഫോട്ടോയുടെ വലതുവശത്ത്
-      let startY = 320; // ഫോട്ടോയുടെ ഉയരത്തിന് അനുസരിച്ച് ടെക്സ്റ്റ് തുടങ്ങുന്ന സ്ഥാനം
-      const lineGap = 60; // വരികൾ തമ്മിലുള്ള അകലം
+      const textX = 560; 
+      let startY = 520; // ടെക്സ്റ്റുകൾ താഴേക്ക് മാറ്റി
+      const lineGap = 75;
 
-      // 1. പേര് (മഞ്ഞ നിറം, ബോൾഡ്, സൈസ് കുറച്ചത്)
+      // 1. പേര് (മഞ്ഞ നിറം, ബോൾഡ്)
       ctx.fillStyle = '#FFD700'; 
-      ctx.font = 'bold 44px "Montserrat", sans-serif';
+      ctx.font = 'bold 48px "Montserrat", sans-serif';
       const parts = String(name).split(' ');
+      let currentY = startY;
       if (parts.length > 1 && name.length > 15) {
-        ctx.fillText(parts[0], textX, startY);
-        ctx.fillText(parts.slice(1).join(' '), textX, startY + lineGap);
-        startY += lineGap;
+        ctx.fillText(parts[0], textX, currentY);
+        ctx.fillText(parts.slice(1).join(' '), textX, currentY + lineGap);
+        currentY += lineGap;
       } else {
-        ctx.fillText(name, textX, startY);
+        ctx.fillText(name, textX, currentY);
       }
 
-      // 2. ക്ലാസ് (വെള്ള നിറം, ബോൾഡ്, സൈസ് കുറച്ചത്)
+      // 2. ക്ലാസ് (വെള്ള നിറം)
       ctx.fillStyle = '#ffffff'; 
-      ctx.font = 'bold 36px "Montserrat", sans-serif';
-      ctx.fillText('Class ' + cls, textX, startY + lineGap + 10);
+      ctx.font = 'bold 38px "Montserrat", sans-serif';
+      ctx.fillText('Class ' + cls, textX, currentY + lineGap);
 
-      // 3. അച്ചീവർ ടെക്സ്റ്റ് (Gold/Silver/Bronze)
+      // 3. അച്ചീവർ ടെക്സ്റ്റ് (വെള്ള ബോക്സിൽ)
       let achText = rank === 1 ? 'Gold Achiever' : (rank === 2 ? 'Silver Achiever' : 'Bronze Achiever');
-      let achColor = rank === 1 ? '#FFD700' : (rank === 2 ? '#C0C0C0' : '#CD7F32');
+      let achColor = rank === 1 ? '#D97706' : (rank === 2 ? '#475569' : '#92400E');
+      
+      ctx.font = 'bold 32px "Montserrat", sans-serif';
+      const textWidth = ctx.measureText(achText).width;
+      const boxPaddingX = 30;
+      const boxW = textWidth + boxPaddingX * 2;
+      const boxH = 60;
+      const boxX = textX;
+      const boxY = currentY + lineGap * 2 - 10;
+      const boxR = 30;
+
+      // വെള്ള ബോക്സ് വരയ്ക്കുന്നു
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(boxX + boxR, boxY);
+      ctx.lineTo(boxX + boxW - boxR, boxY);
+      ctx.quadraticCurveTo(boxX + boxW, boxY, boxX + boxW, boxY + boxR);
+      ctx.lineTo(boxX + boxW, boxY + boxH - boxR);
+      ctx.quadraticCurveTo(boxX + boxW, boxY + boxH, boxX + boxW - boxR, boxY + boxH);
+      ctx.lineTo(boxX + boxR, boxY + boxH);
+      ctx.quadraticCurveTo(boxX, boxY + boxH, boxX, boxY + boxH - boxR);
+      ctx.lineTo(boxX, boxY + boxR);
+      ctx.quadraticCurveTo(boxX, boxY, boxX + boxR, boxY);
+      ctx.closePath();
+      ctx.fill();
+
+      // ബോക്സിനുള്ളിലെ ടെക്സ്റ്റ്
       ctx.fillStyle = achColor;
-      ctx.font = 'bold 30px "Montserrat", sans-serif';
-      ctx.fillText(achText, textX, startY + lineGap * 2 + 10);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(achText, boxX + boxW / 2, boxY + boxH / 2);
+      
+      // റീസെറ്റ്
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
 
       return canvas;
     }
