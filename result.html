@@ -2,8 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0">
   <meta name="theme-color" content="#04120d">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Noorussalam Madrasa — Annual Examination Results 2026-27">
   <title>Results | Noorussalam</title>
 
   <!-- Cache control headers -->
@@ -24,6 +26,15 @@
 
   <style>
     /* ============================================================
+       ANIMATABLE CUSTOM PROPERTIES
+    ============================================================ */
+    @property --angle {
+      syntax: '<angle>';
+      initial-value: 0deg;
+      inherits: false;
+    }
+
+    /* ============================================================
        DESIGN TOKENS
     ============================================================ */
     :root {
@@ -40,16 +51,31 @@
       --text:        #e9f5f0;
       --muted:       #9db5ab;
       --line:        rgba(255, 255, 255, 0.09);
+      --danger:      #ff7b7b;
 
-      --ring-size: 112px;
+      --ring-size: 96px;
+      --logo-size: 68px;
+
+      --radius-card: 30px;
+      --radius-panel: 22px;
+      --radius-field: 14px;
+
       --font-ui: 'Poppins', sans-serif;
       --font-ml: 'Anek Malayalam', sans-serif;
       --font-display: 'Montserrat', sans-serif;
+
+      --ease-out: cubic-bezier(.22, 1, .36, 1);
     }
 
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
-    html { scroll-behavior: smooth; }
+    [hidden] { display: none !important; }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
 
     /* ============================================================
        BODY / AMBIENT BACKGROUND
@@ -70,7 +96,10 @@
         radial-gradient(1000px 720px at 112% 8%, #10384a 0%, transparent 52%),
         radial-gradient(900px 900px at 50% 122%, #0d2f24 0%, transparent 62%),
         var(--emerald-950);
+      background-attachment: fixed;
       -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
 
     /* film grain */
@@ -92,6 +121,7 @@
       pointer-events: none;
       z-index: 0;
       opacity: .55;
+      will-change: transform;
     }
     .orb-1 {
       width: 420px; height: 420px;
@@ -120,6 +150,11 @@
       to   { transform: translate3d(-70px,-50px,0) scale(1); }
     }
 
+    ::selection {
+      background: rgba(18, 168, 120, .38);
+      color: #ffffff;
+    }
+
     /* ============================================================
        TYPOGRAPHY HELPERS
     ============================================================ */
@@ -131,7 +166,7 @@
     }
 
     /* ============================================================
-       MAIN CARD
+       MAIN CARD  (overflow visible so the dropdown panel is not clipped)
     ============================================================ */
     .main-container {
       position: relative;
@@ -139,8 +174,8 @@
       width: 100%;
       max-width: 780px;
       margin: auto;
-      border-radius: 30px;
-      overflow: hidden;
+      border-radius: var(--radius-card);
+      overflow: visible;
       background: linear-gradient(168deg, rgba(13,38,30,.94) 0%, rgba(5,18,14,.97) 100%);
       border: 1px solid var(--line);
       box-shadow:
@@ -149,7 +184,38 @@
         inset 0 1px 0 rgba(255, 255, 255, .06);
       backdrop-filter: blur(22px) saturate(140%);
       -webkit-backdrop-filter: blur(22px) saturate(140%);
-      animation: cardIn .95s cubic-bezier(.22, 1, .36, 1) both;
+      animation: cardIn .95s var(--ease-out) both;
+      isolation: isolate;
+    }
+
+    /* Animated gradient hairline border */
+    .main-container::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: conic-gradient(
+        from var(--angle),
+        rgba(18, 168, 120, .0) 0%,
+        rgba(18, 168, 120, .55) 12%,
+        rgba(95, 224, 179, .70) 25%,
+        rgba(212, 175, 55, .55) 40%,
+        rgba(18, 168, 120, .0) 55%,
+        rgba(18, 168, 120, .0) 100%
+      );
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      mask-composite: exclude;
+      animation: borderSpin 9s linear infinite;
+      pointer-events: none;
+      z-index: 30;
+      opacity: .85;
+    }
+
+    @keyframes borderSpin {
+      to { --angle: 360deg; }
     }
 
     @keyframes cardIn {
@@ -158,14 +224,15 @@
     }
 
     /* ============================================================
-       HEADER
+       HEADER — logo (white) + text on LEFT, success stat on RIGHT
     ============================================================ */
     .header-section {
       position: relative;
-      padding: 44px 28px 96px;
-      text-align: center;
+      padding: 30px 28px 30px;
+      border-radius: var(--radius-card) var(--radius-card) 0 0;
       background:
         linear-gradient(158deg, #0a6b4e 0%, #075540 46%, #043528 100%);
+      overflow: hidden;
     }
 
     .header-section::before {
@@ -176,12 +243,32 @@
       pointer-events: none;
     }
 
+    /* moving light sweep */
     .header-section::after {
       content: '';
+      position: absolute;
+      top: 0;
+      left: -60%;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .09), transparent);
+      transform: skewX(-18deg);
+      animation: headerSweep 7.5s var(--ease-out) infinite;
+      pointer-events: none;
+    }
+
+    @keyframes headerSweep {
+      0%, 55% { left: -60%; }
+      100%    { left: 130%; }
+    }
+
+    /* gold hairline at bottom of header */
+    .header-section > .header-line {
       position: absolute;
       left: 0; right: 0; bottom: 0;
       height: 1px;
       background: linear-gradient(90deg, transparent, rgba(212, 175, 55, .55), transparent);
+      z-index: 3;
     }
 
     .pattern-overlay {
@@ -194,13 +281,67 @@
       mask-image: radial-gradient(120% 105% at 50% 0%, #000 28%, transparent 76%);
     }
 
-    .header-content {
+    .header-row {
       position: relative;
       z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    /* ---------- Brand group (logo + identity text) ---------- */
+    .brand {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* White-surface logo badge */
+    .logo-badge {
+      flex: 0 0 auto;
+      width: var(--logo-size);
+      height: var(--logo-size);
+      border-radius: 50%;
+      background: #ffffff;
+      padding: 8px;
+      display: grid;
+      place-items: center;
+      box-shadow:
+        0 10px 24px -10px rgba(0, 0, 0, .75),
+        0 0 0 3px rgba(212, 175, 55, .32),
+        inset 0 0 0 1px rgba(10, 43, 32, .06);
+      animation: riseIn .85s var(--ease-out) .06s both;
+      overflow: hidden;
+    }
+
+    .logo-badge img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      object-position: center;
+    }
+
+    /* graceful fallback if the logo fails to load */
+    .logo-badge.logo-fallback::after {
+      content: '\f19c';
+      font-family: 'Font Awesome 6 Free';
+      font-weight: 900;
+      font-size: 1.5rem;
+      line-height: 1;
+      color: #0a7c5a;
+    }
+
+    .header-content {
+      flex: 1 1 auto;
+      min-width: 0;
+      text-align: left;
     }
 
     .header-content > * {
-      animation: riseIn .85s cubic-bezier(.22, 1, .36, 1) both;
+      animation: riseIn .85s var(--ease-out) both;
     }
     .header-content > *:nth-child(1) { animation-delay: .10s; }
     .header-content > *:nth-child(2) { animation-delay: .20s; }
@@ -213,12 +354,14 @@
 
     .institution-name {
       font-family: var(--font-display);
-      font-size: clamp(1.45rem, 4.8vw, 2.15rem);
+      font-size: clamp(1.2rem, 4vw, 1.95rem);
       font-weight: 800;
-      letter-spacing: .055em;
+      letter-spacing: .045em;
       line-height: 1.2;
       color: #ffffff;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
+      text-align: left;
+      text-wrap: balance;
       text-shadow: 0 2px 24px rgba(0, 0, 0, .45), 0 0 40px rgba(95, 224, 179, .22);
     }
 
@@ -226,9 +369,9 @@
       display: inline-flex;
       align-items: center;
       gap: 9px;
-      padding: 8px 18px;
+      padding: 7px 16px;
       border-radius: 999px;
-      font-size: .82rem;
+      font-size: .8rem;
       font-weight: 600;
       letter-spacing: .045em;
       color: var(--gold-soft);
@@ -237,63 +380,62 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
+      max-width: 100%;
     }
     .reg-pill i {
-      font-size: .78rem;
+      font-size: .76rem;
       color: var(--gold);
+      flex-shrink: 0;
+    }
+    .reg-pill span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .location-text {
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-start;
       gap: 8px;
-      margin-top: 14px;
-      font-size: .88rem;
+      margin-top: 10px;
+      font-size: .84rem;
       font-weight: 400;
-      letter-spacing: .07em;
+      letter-spacing: .06em;
       color: rgba(255, 255, 255, .70);
     }
     .location-text i {
-      font-size: .78rem;
+      font-size: .76rem;
       color: var(--mint);
       opacity: .9;
+      flex-shrink: 0;
     }
 
-    /* ============================================================
-       FLOATING SUCCESS STAT
-    ============================================================ */
-    .stat-float {
-      position: absolute;
-      left: 50%;
-      bottom: -84px;
-      z-index: 5;
+    /* ---------- Success stat — right side ---------- */
+    .stat-side {
+      flex: 0 0 auto;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 9px;
-      padding: 16px 26px 14px;
-      border-radius: 26px;
-      background: linear-gradient(180deg, rgba(13,40,31,.97) 0%, rgba(6,20,15,.99) 100%);
+      gap: 7px;
+      padding: 12px 16px 10px;
+      border-radius: 20px;
+      background: linear-gradient(180deg, rgba(6, 24, 18, .62) 0%, rgba(3, 12, 9, .82) 100%);
       border: 1px solid rgba(212, 175, 55, .26);
       box-shadow:
-        0 24px 50px -14px rgba(0, 0, 0, .85),
         inset 0 1px 0 rgba(255, 255, 255, .07),
-        0 0 42px -12px rgba(18, 168, 120, .45);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      animation: floatIn 1s cubic-bezier(.22, 1, .36, 1) .38s both;
-    }
-
-    @keyframes floatIn {
-      from { opacity: 0; transform: translate(-50%, 16px) scale(.93); }
-      to   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        0 16px 34px -18px rgba(0, 0, 0, .85),
+        0 0 30px -14px rgba(18, 168, 120, .5);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      animation: riseIn .85s var(--ease-out) .28s both;
     }
 
     .rate-ring {
       position: relative;
       width: var(--ring-size);
       height: var(--ring-size);
+      flex-shrink: 0;
     }
 
     .rate-ring svg {
@@ -317,7 +459,7 @@
       stroke-width: 7;
       stroke-linecap: round;
       filter: drop-shadow(0 0 7px rgba(18, 168, 120, .65));
-      transition: stroke-dashoffset 1.9s cubic-bezier(.22, 1, .36, 1);
+      transition: stroke-dashoffset 1.9s var(--ease-out);
     }
 
     .success-rate {
@@ -326,10 +468,11 @@
       display: grid;
       place-items: center;
       font-family: var(--font-display);
-      font-size: 1.72rem;
+      font-size: 1.5rem;
       font-weight: 800;
       letter-spacing: -.01em;
       line-height: 1;
+      font-variant-numeric: tabular-nums;
       background: linear-gradient(180deg, #ffffff 0%, #a9e6cf 100%);
       -webkit-background-clip: text;
       background-clip: text;
@@ -338,11 +481,12 @@
     }
 
     .success-label {
-      font-size: .74rem;
+      font-size: .72rem;
       font-weight: 600;
-      letter-spacing: .08em;
+      letter-spacing: .05em;
       color: var(--muted);
       text-transform: none;
+      white-space: nowrap;
     }
 
     /* ============================================================
@@ -350,13 +494,13 @@
     ============================================================ */
     .content-section {
       position: relative;
-      z-index: 1;
-      padding: 108px 30px 36px;
+      z-index: 20;
+      padding: 30px 30px 36px;
     }
 
     .section-title {
       position: relative;
-      margin-bottom: 30px;
+      margin-bottom: 28px;
       padding-bottom: 20px;
       font-family: var(--font-ml);
       font-size: clamp(1.1rem, 3.7vw, 1.45rem);
@@ -364,6 +508,7 @@
       line-height: 1.5;
       color: #ffffff;
       text-align: center;
+      text-wrap: balance;
     }
 
     .section-title::after {
@@ -395,12 +540,12 @@
     .dropdown-container {
       position: relative;
       padding: 26px 24px;
-      border-radius: 22px;
+      border-radius: var(--radius-panel);
       background: linear-gradient(180deg, rgba(255, 255, 255, .05) 0%, rgba(255, 255, 255, .015) 100%);
       border: 1px solid rgba(255, 255, 255, .08);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
       transition: border-color .35s ease, box-shadow .35s ease;
-      animation: riseIn .9s cubic-bezier(.22, 1, .36, 1) .5s both;
+      animation: riseIn .9s var(--ease-out) .5s both;
     }
 
     .dropdown-container:hover {
@@ -434,51 +579,369 @@
       flex-shrink: 0;
     }
 
-    /* ---------- select ---------- */
-    .form-select {
-      width: 100%;
-      padding: 16px 52px 16px 18px;
+    /* ============================================================
+       CUSTOM CHOICE BUTTON + OPTION PANEL
+       (replaces the native <select>)
+    ============================================================ */
+    .choice-field {
+      position: relative;
       margin-bottom: 18px;
-      border-radius: 14px;
-      border: 1px solid rgba(255, 255, 255, .11);
-      background-color: #081c15;
+    }
+
+    /* --- the big attention-grabbing trigger --- */
+    .choice-btn {
+      position: relative;
+      width: 100%;
+      min-height: 62px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 16px;
+      border-radius: var(--radius-field);
+      border: 1px solid rgba(18, 168, 120, .48);
+      background:
+        linear-gradient(135deg, rgba(18,168,120,.20) 0%, rgba(10,60,44,.44) 55%, rgba(8,28,21,.58) 100%);
       color: #eaf7f2;
       font-family: var(--font-ml);
       font-size: 1rem;
-      font-weight: 500;
+      font-weight: 600;
       text-align: left;
-      line-height: 1.5;
       cursor: pointer;
-      appearance: none;
-      -webkit-appearance: none;
-      -moz-appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4af37' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 18px center;
-      background-size: 16px;
-      transition: border-color .3s ease, box-shadow .3s ease, background-color .3s ease;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
+      overflow: hidden;
+      isolation: isolate;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09);
+      transition: border-color .3s ease, background .3s ease,
+                  transform .2s var(--ease-out), box-shadow .3s ease;
+      animation: attentionGlow 2.8s ease-in-out infinite;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
     }
 
-    .form-select:hover {
-      border-color: rgba(18, 168, 120, .4);
-      background-color: #0a2018;
+    @keyframes attentionGlow {
+      0%, 100% {
+        box-shadow:
+          inset 0 1px 0 rgba(255,255,255,.09),
+          0 0 0 0 rgba(18, 168, 120, 0);
+      }
+      50% {
+        box-shadow:
+          inset 0 1px 0 rgba(255,255,255,.09),
+          0 0 0 5px rgba(18, 168, 120, .13),
+          0 0 30px -6px rgba(18, 168, 120, .62);
+      }
     }
 
-    .form-select:focus {
-      outline: none;
-      border-color: rgba(18, 168, 120, .8);
-      box-shadow: 0 0 0 4px rgba(18, 168, 120, .16), inset 0 1px 0 rgba(255, 255, 255, .05);
+    /* shimmer sweep */
+    .choice-btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        105deg,
+        transparent 32%,
+        rgba(255, 255, 255, .14) 45%,
+        rgba(255, 255, 255, .30) 50%,
+        rgba(255, 255, 255, .14) 55%,
+        transparent 68%
+      );
+      transform: translateX(-120%);
+      animation: choiceShimmer 3.4s var(--ease-out) infinite;
+      pointer-events: none;
+      z-index: 1;
     }
 
-    .form-select option {
-      background: #081c15;
-      color: #eaf7f2;
+    @keyframes choiceShimmer {
+      0%        { transform: translateX(-120%); }
+      55%, 100% { transform: translateX(120%); }
+    }
+
+    .choice-btn:hover { border-color: rgba(18, 168, 120, .8); }
+    .choice-btn:active { transform: scale(.995); }
+    .choice-btn:focus-visible {
+      outline: 2px solid var(--gold-soft);
+      outline-offset: 3px;
+    }
+
+    /* mint pulsing dot in the corner */
+    .choice-hint {
+      position: absolute;
+      top: 9px;
+      right: 11px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--mint);
+      box-shadow: 0 0 8px rgba(95, 224, 179, .95);
+      animation: hintPulse 1.9s ease-out infinite;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    @keyframes hintPulse {
+      0%   { box-shadow: 0 0 0 0 rgba(95, 224, 179, .60); }
+      70%  { box-shadow: 0 0 0 9px rgba(95, 224, 179, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(95, 224, 179, 0); }
+    }
+
+    .choice-icon {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, rgba(18, 168, 120, .32), rgba(18, 168, 120, .08));
+      border: 1px solid rgba(18, 168, 120, .42);
+      color: var(--mint);
+      font-size: .9rem;
+      flex-shrink: 0;
+    }
+
+    .choice-text {
+      position: relative;
+      z-index: 2;
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .choice-placeholder {
+      color: #cfe7df;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .choice-value { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+
+    .value-title {
+      color: #ffffff;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .value-sub {
+      font-family: var(--font-ui);
+      font-size: .7rem;
+      font-weight: 500;
+      letter-spacing: .04em;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .choice-caret {
+      position: relative;
+      z-index: 2;
+      margin-left: auto;
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      color: var(--gold-soft);
+      background: rgba(212, 175, 55, .13);
+      border: 1px solid rgba(212, 175, 55, .32);
+      flex-shrink: 0;
+      transition: transform .3s var(--ease-out), background .3s ease;
+    }
+
+    .choice-caret i {
+      font-size: .82rem;
+      animation: caretBob 1.8s ease-in-out infinite;
+    }
+
+    @keyframes caretBob {
+      0%, 100% { transform: translateY(-1px); }
+      50%      { transform: translateY(2px); }
+    }
+
+    /* open state */
+    .choice-field.is-open .choice-btn {
+      border-color: rgba(212, 175, 55, .6);
+      animation: none;
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.10),
+        0 0 0 4px rgba(18, 168, 120, .14),
+        0 0 34px -8px rgba(18, 168, 120, .65);
+    }
+    .choice-field.is-open .choice-caret {
+      transform: rotate(180deg);
+      background: rgba(212, 175, 55, .25);
+    }
+    .choice-field.is-open .choice-caret i { animation: none; }
+
+    /* selected state — calm down the attention effects */
+    .choice-field.is-selected .choice-btn {
+      animation: none;
+      border-color: rgba(18, 168, 120, .68);
+      background: linear-gradient(135deg, rgba(18,168,120,.26) 0%, rgba(10,60,44,.52) 60%, rgba(8,28,21,.62) 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.10),
+        0 12px 28px -18px rgba(18, 168, 120, .9);
+    }
+    .choice-field.is-selected .choice-btn::after { animation: none; opacity: 0; }
+    .choice-field.is-selected .choice-hint { display: none; }
+
+    /* invalid state */
+    .choice-field.is-invalid .choice-btn {
+      border-color: rgba(255, 123, 123, .8);
+      animation: none;
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.06),
+        0 0 0 4px rgba(255, 90, 90, .13);
+    }
+    .choice-field.is-invalid .choice-btn::after { animation: none; opacity: 0; }
+
+    .choice-field.shake { animation: shakeX .5s ease both; }
+
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      15% { transform: translateX(-8px); }
+      30% { transform: translateX(7px); }
+      45% { transform: translateX(-5px); }
+      60% { transform: translateX(4px); }
+      75% { transform: translateX(-2px); }
+    }
+
+    .choice-error {
+      display: none;
+      align-items: center;
+      gap: 7px;
+      margin-top: 10px;
       font-family: var(--font-ml);
+      font-size: .84rem;
+      font-weight: 600;
+      color: var(--danger);
+      animation: riseIn .35s var(--ease-out) both;
+    }
+    .choice-error i { font-size: .8rem; }
+    .choice-field.is-invalid .choice-error { display: flex; }
+
+    /* --- option panel --- */
+    .choice-list {
+      position: absolute;
+      top: calc(100% + 10px);
+      left: 0;
+      right: 0;
+      z-index: 60;
+      padding: 8px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #0d2b21 0%, #071a12 100%);
+      border: 1px solid rgba(212, 175, 55, .38);
+      box-shadow:
+        0 28px 60px -20px rgba(0, 0, 0, .92),
+        0 0 0 1px rgba(18, 168, 120, .12),
+        0 0 44px -14px rgba(18, 168, 120, .6);
+      max-height: min(60vh, 320px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-8px) scale(.98);
+      transform-origin: top center;
+      transition:
+        opacity .25s ease,
+        transform .28s var(--ease-out),
+        visibility .25s ease;
     }
 
-    .form-select option[value=""][disabled] {
-      color: #7d968c;
+    .choice-list.open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+    }
+
+    .choice-option {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      background: transparent;
+      color: #e6f4ee;
+      font-family: var(--font-ml);
+      font-size: .96rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: background .2s ease, border-color .2s ease, transform .2s var(--ease-out);
+    }
+
+    .choice-option + .choice-option { margin-top: 6px; }
+
+    .choice-option:hover,
+    .choice-option:focus-visible {
+      background: rgba(18, 168, 120, .17);
+      border-color: rgba(18, 168, 120, .42);
+      outline: none;
+    }
+
+    .choice-option:active { transform: scale(.99); }
+
+    .opt-icon {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(18, 168, 120, .15);
+      border: 1px solid rgba(18, 168, 120, .30);
+      color: var(--mint);
+      font-size: .86rem;
+      flex-shrink: 0;
+    }
+
+    .opt-text { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+
+    .opt-title {
+      font-family: var(--font-ml);
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .opt-sub {
+      font-family: var(--font-ui);
+      font-size: .7rem;
+      font-weight: 500;
+      letter-spacing: .04em;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .opt-check {
+      margin-left: auto;
+      color: var(--mint);
+      font-size: .8rem;
+      opacity: 0;
+      transform: scale(.6);
+      transition: opacity .2s ease, transform .25s var(--ease-out);
+      flex-shrink: 0;
+    }
+
+    .choice-option[aria-selected="true"] {
+      background: rgba(18, 168, 120, .14);
+      border-color: rgba(212, 175, 55, .42);
+    }
+    .choice-option[aria-selected="true"] .opt-check {
+      opacity: 1;
+      transform: scale(1);
     }
 
     /* ---------- primary button ---------- */
@@ -489,9 +952,10 @@
       justify-content: center;
       gap: 12px;
       width: 100%;
+      min-height: 58px;
       padding: 17px 24px;
       border: none;
-      border-radius: 14px;
+      border-radius: var(--radius-field);
       font-family: var(--font-ui);
       font-size: 1.02rem;
       font-weight: 600;
@@ -503,8 +967,10 @@
       box-shadow:
         0 16px 32px -14px rgba(15, 157, 111, .85),
         inset 0 1px 0 rgba(255, 255, 255, .20);
-      transition: transform .25s cubic-bezier(.22, 1, .36, 1), box-shadow .3s ease, filter .3s ease;
+      transition: transform .25s var(--ease-out), box-shadow .3s ease, filter .3s ease;
       touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
     }
 
     .action-btn::after {
@@ -516,7 +982,7 @@
       height: 100%;
       background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .30), transparent);
       transform: skewX(-22deg);
-      transition: left .75s cubic-bezier(.22, 1, .36, 1);
+      transition: left .75s var(--ease-out);
       pointer-events: none;
     }
 
@@ -532,9 +998,14 @@
 
     .action-btn:active { transform: translateY(0) scale(.994); }
 
+    .action-btn:focus-visible {
+      outline: 2px solid var(--gold-soft);
+      outline-offset: 3px;
+    }
+
     .action-btn i {
       font-size: 1rem;
-      transition: transform .3s cubic-bezier(.22, 1, .36, 1);
+      transition: transform .3s var(--ease-out);
     }
 
     .action-btn:hover i { transform: translateX(3px); }
@@ -547,6 +1018,7 @@
       border-top-color: #ffffff;
       border-radius: 50%;
       animation: spin .8s linear infinite;
+      flex-shrink: 0;
     }
 
     @keyframes spin { to { transform: rotate(360deg); } }
@@ -558,6 +1030,7 @@
       position: relative;
       padding: 28px 24px 30px;
       text-align: center;
+      border-radius: 0 0 var(--radius-card) var(--radius-card);
       background: linear-gradient(180deg, rgba(6, 20, 16, .45) 0%, rgba(3, 12, 9, .95) 100%);
       border-top: 1px solid rgba(212, 175, 55, .20);
     }
@@ -579,6 +1052,7 @@
       justify-content: center;
       gap: 10px;
       min-width: 180px;
+      min-height: 46px;
       margin-bottom: 20px;
       padding: 12px 24px;
       border-radius: 12px;
@@ -590,7 +1064,7 @@
       border: 1px solid rgba(255, 255, 255, .12);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      transition: all .3s cubic-bezier(.22, 1, .36, 1);
+      transition: all .3s var(--ease-out);
       touch-action: manipulation;
     }
 
@@ -600,6 +1074,11 @@
       border-color: rgba(212, 175, 55, .45);
       transform: translateX(-3px);
       box-shadow: 0 12px 26px -14px rgba(0, 0, 0, .9);
+    }
+
+    .back-btn:focus-visible {
+      outline: 2px solid var(--gold-soft);
+      outline-offset: 3px;
     }
 
     .footer-text {
@@ -615,35 +1094,53 @@
     }
 
     /* ============================================================
-       RESPONSIVE
+       RESPONSIVE — TABLET
     ============================================================ */
     @media (max-width: 767px) {
-      body { padding: 10px; align-items: flex-start; }
-
-      .main-container { border-radius: 24px; margin: 8px auto; }
-
-      .header-section { padding: 34px 20px 84px; }
-
-      .institution-name { font-size: 1.55rem; letter-spacing: .04em; }
-
-      .reg-pill { font-size: .76rem; padding: 7px 15px; }
-
-      .location-text { font-size: .82rem; }
-
-      :root { --ring-size: 92px; }
-
-      .stat-float {
-        bottom: -70px;
-        padding: 12px 20px 11px;
-        border-radius: 22px;
-        gap: 8px;
+      :root {
+        --radius-card: 24px;
+        --logo-size: 60px;
+        --ring-size: 84px;
       }
 
-      .success-rate { font-size: 1.42rem; }
+      body {
+        padding: 10px;
+        align-items: flex-start;
+        background-attachment: scroll;
+      }
 
-      .success-label { font-size: .69rem; }
+      .orb { opacity: .38; filter: blur(70px); }
 
-      .content-section { padding: 92px 20px 28px; }
+      .main-container {
+        margin: 8px auto;
+        backdrop-filter: blur(14px) saturate(130%);
+        -webkit-backdrop-filter: blur(14px) saturate(130%);
+      }
+
+      .header-section { padding: 24px 20px 24px; }
+
+      .header-row { gap: 14px; }
+
+      .brand { gap: 13px; }
+
+      .logo-badge {
+        padding: 7px;
+        box-shadow: 0 8px 20px -10px rgba(0,0,0,.75), 0 0 0 3px rgba(212,175,55,.30);
+      }
+
+      .institution-name { font-size: 1.28rem; margin-bottom: 10px; letter-spacing: .035em; }
+
+      .reg-pill { font-size: .74rem; padding: 6px 13px; }
+
+      .location-text { font-size: .78rem; margin-top: 8px; }
+
+      .stat-side { padding: 10px 13px 8px; border-radius: 18px; gap: 6px; }
+
+      .success-rate { font-size: 1.32rem; }
+
+      .success-label { font-size: .68rem; }
+
+      .content-section { padding: 24px 20px 28px; }
 
       .section-title { margin-bottom: 24px; padding-bottom: 17px; }
 
@@ -653,45 +1150,132 @@
 
       .dropdown-label i { width: 32px; height: 32px; font-size: .84rem; }
 
-      .form-select { padding: 14px 46px 14px 16px; font-size: .94rem; }
+      .choice-btn { min-height: 58px; padding: 12px 14px; font-size: .96rem; }
 
-      .action-btn { padding: 15px 20px; font-size: .97rem; }
+      .choice-option { padding: 11px; font-size: .92rem; }
+
+      .action-btn { padding: 15px 20px; font-size: .97rem; min-height: 54px; }
 
       .footer-section { padding: 24px 20px 26px; }
 
       .back-btn { padding: 11px 20px; font-size: .85rem; }
     }
 
+    /* ============================================================
+       RESPONSIVE — PHONE
+    ============================================================ */
     @media (max-width: 480px) {
-      .institution-name { font-size: 1.35rem; }
+      :root { --logo-size: 50px; --ring-size: 76px; }
 
-      :root { --ring-size: 84px; }
+      .header-section { padding: 20px 16px 20px; }
 
-      .stat-float { bottom: -64px; padding: 11px 18px 10px; }
+      .header-row { gap: 11px; }
 
-      .success-rate { font-size: 1.3rem; }
+      .brand { gap: 11px; }
 
-      .content-section { padding: 86px 16px 24px; }
+      .logo-badge {
+        padding: 6px;
+        box-shadow: 0 6px 16px -9px rgba(0,0,0,.8), 0 0 0 2.5px rgba(212,175,55,.30);
+      }
+
+      .institution-name { font-size: 1.12rem; margin-bottom: 8px; letter-spacing: .03em; }
+
+      .reg-pill { font-size: .7rem; padding: 5px 12px; gap: 7px; }
+
+      .reg-pill i { font-size: .7rem; }
+
+      .location-text { font-size: .72rem; margin-top: 7px; letter-spacing: .04em; }
+
+      .stat-side { padding: 9px 11px 7px; border-radius: 16px; gap: 5px; }
+
+      .success-rate { font-size: 1.2rem; }
+
+      .success-label { font-size: .64rem; }
+
+      .content-section { padding: 22px 16px 24px; }
 
       .dropdown-container { padding: 20px 15px; }
 
-      .form-select { padding: 13px 42px 13px 15px; font-size: .92rem; }
+      .choice-btn { min-height: 56px; padding: 11px 13px; font-size: .92rem; gap: 10px; }
 
-      .action-btn { font-size: .94rem; padding: 14px 18px; }
+      .choice-icon { width: 30px; height: 30px; font-size: .82rem; }
+
+      .choice-caret { width: 26px; height: 26px; }
+
+      .choice-option { padding: 10px; gap: 10px; }
+
+      .opt-icon { width: 30px; height: 30px; }
+
+      .action-btn { font-size: .94rem; padding: 14px 18px; min-height: 52px; }
     }
 
     @media (max-width: 360px) {
-      .header-section { padding: 28px 15px 78px; }
+      :root { --logo-size: 44px; --ring-size: 70px; }
 
-      .institution-name { font-size: 1.18rem; }
+      .header-section { padding: 18px 13px 18px; }
 
-      .content-section { padding: 82px 14px 22px; }
+      .header-row { gap: 9px; }
 
-      :root { --ring-size: 78px; }
+      .brand { gap: 9px; }
 
-      .stat-float { bottom: -60px; }
+      .logo-badge { padding: 5px; }
 
-      .success-rate { font-size: 1.18rem; }
+      .institution-name { font-size: 1rem; letter-spacing: .025em; }
+
+      .reg-pill { font-size: .66rem; padding: 5px 10px; }
+
+      .location-text { font-size: .68rem; }
+
+      .stat-side { padding: 8px 9px 6px; border-radius: 14px; }
+
+      .success-rate { font-size: 1.06rem; }
+
+      .success-label { font-size: .6rem; }
+
+      .content-section { padding: 20px 14px 22px; }
+
+      .choice-btn { font-size: .88rem; }
+    }
+
+    /* ============================================================
+       LANDSCAPE PHONES / SHORT VIEWPORTS
+    ============================================================ */
+    @media (max-height: 560px) and (orientation: landscape) {
+      body { align-items: flex-start; padding: 8px; }
+
+      .header-section { padding: 16px 18px 16px; }
+
+      .header-row { gap: 14px; }
+
+      .brand { gap: 12px; }
+
+      :root { --logo-size: 48px; --ring-size: 68px; }
+
+      .logo-badge { padding: 5px; }
+
+      .institution-name { font-size: 1rem; margin-bottom: 6px; }
+
+      .reg-pill { font-size: .68rem; padding: 5px 11px; }
+
+      .location-text { margin-top: 6px; font-size: .7rem; }
+
+      .stat-side { padding: 8px 10px 6px; gap: 4px; }
+
+      .success-rate { font-size: 1.02rem; }
+
+      .success-label { font-size: .6rem; }
+
+      .content-section { padding: 18px 18px 22px; }
+
+      .section-title { margin-bottom: 16px; padding-bottom: 14px; font-size: 1rem; }
+
+      .dropdown-container { padding: 16px 16px; }
+
+      .choice-field { margin-bottom: 14px; }
+
+      .choice-list { max-height: 46vh; }
+
+      .footer-section { padding: 18px 18px 20px; }
     }
 
     /* ============================================================
@@ -704,10 +1288,14 @@
         padding-top: max(16px, env(safe-area-inset-top));
         padding-bottom: max(16px, env(safe-area-inset-bottom));
       }
+
+      .footer-section {
+        padding-bottom: max(30px, calc(env(safe-area-inset-bottom) + 18px));
+      }
     }
 
     /* ============================================================
-       TOUCH DEVICES
+       TOUCH DEVICES — disable hover-only effects
     ============================================================ */
     @media (hover: none) {
       .dropdown-container:hover {
@@ -717,8 +1305,21 @@
       .action-btn:hover { transform: none; filter: none; }
       .action-btn:hover::after { left: -130%; }
       .action-btn:hover i { transform: none; }
-      .back-btn:hover { transform: none; }
-      .form-select:hover { background-color: #081c15; border-color: rgba(255, 255, 255, .11); }
+      .back-btn:hover {
+        transform: none;
+        color: #d8ece4;
+        background: rgba(255,255,255,.05);
+        border-color: rgba(255,255,255,.12);
+        box-shadow: none;
+      }
+      .choice-btn:hover { border-color: rgba(18, 168, 120, .48); }
+      .choice-field.is-open .choice-btn:hover,
+      .choice-field.is-selected .choice-btn:hover { border-color: rgba(18, 168, 120, .68); }
+      .choice-option:hover { background: transparent; border-color: transparent; }
+      .choice-option[aria-selected="true"]:hover {
+        background: rgba(18, 168, 120, .14);
+        border-color: rgba(212, 175, 55, .42);
+      }
     }
 
     /* ============================================================
@@ -731,6 +1332,19 @@
         transition-duration: .001ms !important;
         scroll-behavior: auto !important;
       }
+      .main-container::before { opacity: .35; }
+      .choice-btn::after { display: none; }
+    }
+
+    /* ============================================================
+       HIGH CONTRAST SUPPORT
+    ============================================================ */
+    @media (prefers-contrast: more) {
+      :root { --muted: #c9ded6; --line: rgba(255,255,255,.24); }
+      .footer-text { color: rgba(255,255,255,.75); }
+      .logo-badge { box-shadow: 0 0 0 3px #ffffff, 0 0 0 5px rgba(212,175,55,.9); }
+      .choice-btn { border-color: rgba(255,255,255,.55); }
+      .choice-list { border-color: rgba(255,255,255,.5); }
     }
   </style>
 </head>
@@ -746,42 +1360,61 @@
     <!-- ================= HEADER ================= -->
     <header class="header-section">
       <div class="pattern-overlay" aria-hidden="true"></div>
+      <span class="header-line" aria-hidden="true"></span>
 
-      <div class="header-content">
-        <h1 class="institution-name">NOORUSSALAM MADRASA</h1>
-        <div class="reg-pill">
-          <i class="fas fa-certificate" aria-hidden="true"></i>
-          <span>SKIMVB Reg No : 6110</span>
-        </div>
-        <div class="location-text">
-          <i class="fas fa-location-dot" aria-hidden="true"></i>
-          <span>Kambippalam - Kerala Estate</span>
-        </div>
-      </div>
+      <div class="header-row">
+        <!-- LEFT: white-surface logo + identity text -->
+        <div class="brand">
+          <div class="logo-badge">
+            <img
+              src="https://i.postimg.cc/SszJfrFH/nsm-logo-removebg-preview.png"
+              alt="Noorussalam Madrasa logo"
+              width="64" height="64"
+              loading="eager"
+              decoding="async"
+              fetchpriority="high"
+              referrerpolicy="no-referrer"
+              onerror="this.style.display='none'; this.parentElement.classList.add('logo-fallback');"
+            >
+          </div>
 
-      <!-- Floating success stat -->
-      <div class="stat-float">
-        <div class="rate-ring">
-          <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-            <defs>
-              <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%"   stop-color="#12a878"/>
-                <stop offset="55%"  stop-color="#5fe0b3"/>
-                <stop offset="100%" stop-color="#d4af37"/>
-              </linearGradient>
-            </defs>
-            <circle class="ring-track" cx="60" cy="60" r="50"/>
-            <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="50"/>
-          </svg>
-          <div class="success-rate" id="successRate">0%</div>
+          <div class="header-content">
+            <h1 class="institution-name">NOORUSSALAM MADRASA</h1>
+            <div class="reg-pill">
+              <i class="fas fa-certificate" aria-hidden="true"></i>
+              <span>SKIMVB Reg No : 6110</span>
+            </div>
+            <div class="location-text">
+              <i class="fas fa-location-dot" aria-hidden="true"></i>
+              <span>Kambippalam - Kerala Estate</span>
+            </div>
+          </div>
         </div>
-        <div class="success-label ml-text">വിജയശതമാനം</div>
+
+        <!-- RIGHT: success stat -->
+        <div class="stat-side">
+          <div class="rate-ring">
+            <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%"   stop-color="#12a878"/>
+                  <stop offset="55%"  stop-color="#5fe0b3"/>
+                  <stop offset="100%" stop-color="#d4af37"/>
+                </linearGradient>
+              </defs>
+              <circle class="ring-track" cx="60" cy="60" r="50"/>
+              <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="50"/>
+            </svg>
+            <div class="success-rate" id="successRate">0%</div>
+          </div>
+          <div class="success-label ml-text">വിജയശതമാനം</div>
+        </div>
       </div>
     </header>
 
     <!-- ================= CONTENT ================= -->
     <main class="content-section">
-      <h2 class="section-title ml-text">മദ്രസ വാർഷിക പരീക്ഷ ഫലം 2026-27</h2>
+      <h2 class="section-title ml-text">മദ്‌റസ വാർഷിക പരീക്ഷ ഫലം 2026-27</h2>
 
       <div class="dropdown-container">
         <div class="dropdown-label">
@@ -789,16 +1422,77 @@
           <span class="ml-text">തിരഞ്ഞെടുക്കുക</span>
         </div>
 
-        <select class="form-select" id="examSelect" aria-label="Select examination">
-          <option value="" selected disabled>-- ദയവായി തിരഞ്ഞെടുക്കുക --</option>
-          <option value="annual">മാർക്ക് ഷീറ്റ് (Student Results)</option>
-          <option value="samastha">ക്ലാസ് വൈസ് ഫലം (Class Wise Results)</option>
-        </select>
+        <!-- ===== Custom choice button (replaces native <select>) ===== -->
+        <div class="choice-field" id="choiceField">
+          <button
+            class="choice-btn"
+            id="examBtn"
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-controls="examList"
+          >
+            <span class="choice-hint" aria-hidden="true"></span>
+
+            <span class="choice-icon" aria-hidden="true">
+              <i class="fas fa-list-check"></i>
+            </span>
+
+            <span class="choice-text">
+              <span class="choice-placeholder" id="choicePlaceholder">-- ദയവായി തിരഞ്ഞെടുക്കുക --</span>
+              <span class="choice-value" id="choiceValue" hidden>
+                <span class="value-title" id="choiceValueTitle"></span>
+                <span class="value-sub" id="choiceValueSub"></span>
+              </span>
+            </span>
+
+            <span class="choice-caret" aria-hidden="true">
+              <i class="fas fa-chevron-down"></i>
+            </span>
+          </button>
+
+          <div class="choice-list" id="examList" role="listbox" aria-label="Examination options">
+            <button
+              type="button"
+              class="choice-option"
+              role="option"
+              data-value="annual"
+              aria-selected="false"
+            >
+              <span class="opt-icon" aria-hidden="true"><i class="fas fa-file-lines"></i></span>
+              <span class="opt-text">
+                <span class="opt-title">മാർക്ക് ഷീറ്റ്</span>
+                <span class="opt-sub">Student Results</span>
+              </span>
+              <span class="opt-check" aria-hidden="true"><i class="fas fa-circle-check"></i></span>
+            </button>
+
+            <button
+              type="button"
+              class="choice-option"
+              role="option"
+              data-value="samastha"
+              aria-selected="false"
+            >
+              <span class="opt-icon" aria-hidden="true"><i class="fas fa-layer-group"></i></span>
+              <span class="opt-text">
+                <span class="opt-title">ക്ലാസ് വൈസ് റിവ്യൂ</span>
+                <span class="opt-sub">Class Wise Review</span>
+              </span>
+              <span class="opt-check" aria-hidden="true"><i class="fas fa-circle-check"></i></span>
+            </button>
+          </div>
+
+          <p class="choice-error" role="alert">
+            <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+            <span>ദയവായി തിരഞ്ഞെടുക്കുക</span>
+          </p>
+        </div>
 
         <button class="action-btn" id="viewResultsBtn" type="button">
           <span class="ml-text">ഫലം കാണുക</span>
           <i class="fas fa-arrow-right" id="btnArrow" aria-hidden="true"></i>
-          <div class="loader" id="btnLoader"></div>
+          <div class="loader" id="btnLoader" aria-hidden="true"></div>
         </button>
       </div>
     </main>
@@ -819,7 +1513,7 @@
 
   <script>
     // ============================================
-    // CONFIGURATION SECTION
+    // CONFIGURATION
     // ============================================
 
     const RESULTS_URLS = {
@@ -827,23 +1521,37 @@
       samastha: "classwise.html"
     };
     const SUCCESS_RATE = 100;
+    const RING_RADIUS = 50;
 
     // ============================================
-    // FUNCTIONS
+    // ELEMENT REFERENCES
     // ============================================
 
-    // Animate success rate + progress ring
+    const choiceField       = document.getElementById('choiceField');
+    const choiceBtn         = document.getElementById('examBtn');
+    const choiceList        = document.getElementById('examList');
+    const choicePlaceholder = document.getElementById('choicePlaceholder');
+    const choiceValue       = document.getElementById('choiceValue');
+    const choiceValueTitle  = document.getElementById('choiceValueTitle');
+    const choiceValueSub    = document.getElementById('choiceValueSub');
+    const viewResultsBtn    = document.getElementById('viewResultsBtn');
+    const backBtn           = document.getElementById('backBtn');
+    const successRateEl     = document.getElementById('successRate');
+
+    // ============================================
+    // SUCCESS RATE ANIMATION
+    // ============================================
+
     let ringAnimated = false;
 
     function animateSuccessRate() {
-      const element = document.getElementById('successRate');
+      const element = successRateEl;
       if (!element) return;
 
-      // Draw the progress ring once
       const ring = document.getElementById('ringFill');
       if (ring && !ringAnimated) {
         ringAnimated = true;
-        const circumference = 2 * Math.PI * 50; // r = 50
+        const circumference = 2 * Math.PI * RING_RADIUS;
         ring.style.strokeDasharray = circumference;
         ring.style.strokeDashoffset = circumference;
         setTimeout(() => {
@@ -869,13 +1577,24 @@
       }, 30);
     }
 
-    // Create ripple effect
+    // ============================================
+    // RIPPLE
+    // ============================================
+
     function createRipple(element, event) {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
       const ripple = document.createElement('div');
       const rect = element.getBoundingClientRect();
       const size = Math.max(rect.width, rect.height);
-      const x = event.clientX - rect.left - size / 2;
-      const y = event.clientY - rect.top - size / 2;
+
+      const clientX = (event && typeof event.clientX === 'number' && event.clientX > 0)
+        ? event.clientX : rect.left + rect.width / 2;
+      const clientY = (event && typeof event.clientY === 'number' && event.clientY > 0)
+        ? event.clientY : rect.top + rect.height / 2;
+
+      const x = clientX - rect.left - size / 2;
+      const y = clientY - rect.top - size / 2;
 
       ripple.style.cssText = `
         position: absolute;
@@ -898,19 +1617,17 @@
       setTimeout(() => ripple.remove(), 600);
     }
 
-    // Add ripple animation keyframes if not present
     if (!document.querySelector('#rippleKeyframes')) {
       const style = document.createElement('style');
       style.id = 'rippleKeyframes';
-      style.textContent = `
-        @keyframes ripple {
-          to { transform: scale(4); opacity: 0; }
-        }
-      `;
+      style.textContent = `@keyframes ripple { to { transform: scale(4); opacity: 0; } }`;
       document.head.appendChild(style);
     }
 
-    // Show loading state on button
+    // ============================================
+    // LOADING STATE
+    // ============================================
+
     function showLoading(button) {
       const arrow = button.querySelector('#btnArrow');
       const loader = button.querySelector('#btnLoader');
@@ -921,87 +1638,223 @@
       if (buttonText) buttonText.textContent = 'Loading...';
 
       button.style.pointerEvents = 'none';
+      button.setAttribute('aria-busy', 'true');
 
       return { arrow, loader, buttonText };
     }
 
-    // Hide loading state
     function hideLoading(button, arrow, loader, buttonText, originalText) {
       if (arrow) arrow.style.display = 'inline-block';
       if (loader) loader.style.display = 'none';
       if (buttonText) buttonText.textContent = originalText;
       button.style.pointerEvents = 'auto';
+      button.removeAttribute('aria-busy');
     }
 
-    // Handle view results click with validation
+    // ============================================
+    // CUSTOM CHOICE (listbox) LOGIC
+    // ============================================
+
+    let listOpen = false;
+    let shakeTimer = null;
+
+    function getOptions() {
+      return Array.from(choiceList.querySelectorAll('.choice-option'));
+    }
+
+    function openList() {
+      if (listOpen) return;
+      listOpen = true;
+      choiceList.classList.add('open');
+      choiceField.classList.add('is-open');
+      choiceBtn.setAttribute('aria-expanded', 'true');
+
+      const options = getOptions();
+      const current = choiceField.dataset.value || '';
+      const target = options.find(o => o.dataset.value === current) || options[0];
+      if (target) setTimeout(() => target.focus({ preventScroll: true }), 60);
+    }
+
+    function closeList(returnFocus) {
+      if (!listOpen) return;
+      listOpen = false;
+      choiceList.classList.remove('open');
+      choiceField.classList.remove('is-open');
+      choiceBtn.setAttribute('aria-expanded', 'false');
+      if (returnFocus) choiceBtn.focus({ preventScroll: true });
+    }
+
+    function onChoiceToggle(e) {
+      e.preventDefault();
+      if (listOpen) closeList(true);
+      else openList();
+    }
+
+    function onOptionClick(e) {
+      const option = e.target.closest('.choice-option');
+      if (!option) return;
+      e.preventDefault();
+      applySelection(option.dataset.value);
+    }
+
+    function applySelection(value) {
+      const option = getOptions().find(o => o.dataset.value === value);
+      if (!option) return;
+
+      const titleEl = option.querySelector('.opt-title');
+      const subEl = option.querySelector('.opt-sub');
+
+      choiceField.dataset.value = value;
+      choiceValueTitle.textContent = titleEl ? titleEl.textContent : value;
+      choiceValueSub.textContent = subEl ? subEl.textContent : '';
+
+      choicePlaceholder.hidden = true;
+      choiceValue.hidden = false;
+
+      choiceField.classList.add('is-selected');
+      choiceField.classList.remove('is-invalid', 'shake');
+      clearTimeout(shakeTimer);
+
+      getOptions().forEach(o => {
+        o.setAttribute('aria-selected', o.dataset.value === value ? 'true' : 'false');
+      });
+
+      closeList(true);
+    }
+
+    function onListKeydown(e) {
+      const options = getOptions();
+      if (!options.length) return;
+
+      const idx = options.indexOf(document.activeElement);
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        (options[idx + 1] || options[0]).focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        (options[idx - 1] || options[options.length - 1]).focus();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        options[0].focus();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        options[options.length - 1].focus();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        closeList(true);
+      } else if (e.key === 'Tab') {
+        closeList(false);
+      }
+    }
+
+    function onDocumentClick(e) {
+      if (!listOpen) return;
+      if (choiceField.contains(e.target)) return;
+      closeList(false);
+    }
+
+    function showChoiceError() {
+      choiceField.classList.remove('is-invalid', 'shake');
+      void choiceField.offsetWidth; // restart the shake animation
+      choiceField.classList.add('is-invalid', 'shake');
+      choiceBtn.focus({ preventScroll: true });
+
+      if (typeof choiceField.scrollIntoView === 'function') {
+        choiceField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      clearTimeout(shakeTimer);
+      shakeTimer = setTimeout(() => choiceField.classList.remove('shake'), 600);
+    }
+
+    // ============================================
+    // VIEW RESULTS
+    // ============================================
+
     function handleViewResults(e) {
       e.preventDefault();
 
-      const select = document.getElementById('examSelect');
-      const selectedValue = select.value;
+      const selectedValue = choiceField.dataset.value || '';
 
-      // Validation: if no valid option selected (empty string), show alert
       if (!selectedValue) {
-        alert("ദയവായി ഒരു പരീക്ഷ തിരഞ്ഞെടുക്കുക / Please select an examination.");
+        showChoiceError();
         return;
       }
 
-      const button = document.getElementById('viewResultsBtn');
-      createRipple(button, e);
+      createRipple(viewResultsBtn, e);
 
       const originalText = 'ഫലം കാണുക';
-      const { arrow, loader, buttonText } = showLoading(button);
+      const { arrow, loader, buttonText } = showLoading(viewResultsBtn);
 
       const targetUrl = RESULTS_URLS[selectedValue];
 
       if (!targetUrl) {
         setTimeout(() => {
           alert("Configuration error: No URL for selected option.");
-          hideLoading(button, arrow, loader, buttonText, originalText);
+          hideLoading(viewResultsBtn, arrow, loader, buttonText, originalText);
         }, 500);
         return;
       }
 
-      // Simulate slight delay for loading effect
       setTimeout(() => {
         window.location.href = targetUrl;
       }, 800);
     }
 
-    // ============================================
-    // BFCACHE HANDLING & INIT
-    // ============================================
+    function onBackClick(e) {
+      e.preventDefault();
+      window.location.href = 'index.html';
+    }
 
-    function resetLoadingStates() {
-      const button = document.getElementById('viewResultsBtn');
-      if (button) {
-        const arrow = button.querySelector('#btnArrow');
-        const loader = button.querySelector('#btnLoader');
-        const span = button.querySelector('span');
-        if (arrow) arrow.style.display = 'inline-block';
-        if (loader) loader.style.display = 'none';
-        if (span && span.textContent === 'Loading...') {
-          span.textContent = 'ഫലം കാണുക';
-        }
-        button.style.pointerEvents = 'auto';
+    function onGlobalKeydown(e) {
+      if (e.altKey && e.key.toLowerCase() === 'r') {
+        e.preventDefault();
+        viewResultsBtn.click();
+      }
+      if (e.key === 'Escape') {
+        if (listOpen || choiceField.contains(document.activeElement)) return;
+        window.location.href = 'index.html';
       }
     }
 
-    function reattachEventListeners() {
-      const button = document.getElementById('viewResultsBtn');
-      const backBtn = document.getElementById('backBtn');
+    // ============================================
+    // EVENT BINDING (idempotent — safe to re-run)
+    // ============================================
 
-      const newButton = button.cloneNode(true);
-      const newBackBtn = backBtn.cloneNode(true);
+    function on(el, ev, fn, opts) {
+      el.removeEventListener(ev, fn, opts);
+      el.addEventListener(ev, fn, opts);
+    }
 
-      button.parentNode.replaceChild(newButton, button);
-      backBtn.parentNode.replaceChild(newBackBtn, backBtn);
+    function bindEvents() {
+      on(viewResultsBtn, 'click', handleViewResults);
+      on(backBtn, 'click', onBackClick);
 
-      document.getElementById('viewResultsBtn').addEventListener('click', handleViewResults);
-      document.getElementById('backBtn').addEventListener('click', function (e) {
-        e.preventDefault();
-        window.location.href = 'index.html';
-      });
+      on(choiceBtn, 'click', onChoiceToggle);
+      on(choiceList, 'click', onOptionClick);
+      on(choiceList, 'keydown', onListKeydown);
+      on(document, 'click', onDocumentClick);
+      on(document, 'keydown', onGlobalKeydown);
+    }
+
+    // ============================================
+    // BFCACHE / INIT
+    // ============================================
+
+    function resetLoadingStates() {
+      if (!viewResultsBtn) return;
+      const arrow = viewResultsBtn.querySelector('#btnArrow');
+      const loader = viewResultsBtn.querySelector('#btnLoader');
+      const span = viewResultsBtn.querySelector('span');
+      if (arrow) arrow.style.display = 'inline-block';
+      if (loader) loader.style.display = 'none';
+      if (span && span.textContent === 'Loading...') {
+        span.textContent = 'ഫലം കാണുക';
+      }
+      viewResultsBtn.style.pointerEvents = 'auto';
+      viewResultsBtn.removeAttribute('aria-busy');
     }
 
     let isInitialized = false;
@@ -1010,42 +1863,14 @@
       if (isInitialized) return;
 
       setTimeout(animateSuccessRate, 300);
+      bindEvents();
 
-      document.getElementById('viewResultsBtn').addEventListener('click', handleViewResults);
-
-      document.getElementById('backBtn').addEventListener('click', function (e) {
-        e.preventDefault();
-        window.location.href = 'index.html';
-      });
-
-      // Accessibility: Enter key on select triggers button (only if a valid option is selected)
-      document.getElementById('examSelect').addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          document.getElementById('viewResultsBtn').click();
-        }
-      });
-
-      // Mobile optimizations
       const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-
       if (isMobile) {
-        const btn = document.getElementById('viewResultsBtn');
-        btn.addEventListener('touchstart', () => btn.style.opacity = '0.9');
-        btn.addEventListener('touchend', () => btn.style.opacity = '1');
+        viewResultsBtn.addEventListener('touchstart', () => viewResultsBtn.style.opacity = '0.9', { passive: true });
+        viewResultsBtn.addEventListener('touchend', () => viewResultsBtn.style.opacity = '1', { passive: true });
         document.documentElement.style.fontSize = '16px';
       }
-
-      // Keyboard shortcuts (Alt+R → results, Escape → home)
-      document.addEventListener('keydown', function (e) {
-        if (e.altKey && e.key.toLowerCase() === 'r') {
-          e.preventDefault();
-          document.getElementById('viewResultsBtn').click();
-        }
-        if (e.key === 'Escape') {
-          window.location.href = 'index.html';
-        }
-      });
 
       isInitialized = true;
     }
@@ -1055,17 +1880,16 @@
     window.addEventListener('pageshow', function (event) {
       if (event.persisted) {
         resetLoadingStates();
-        reattachEventListeners();
+        bindEvents();
+        closeList(false);
 
-        const successElement = document.getElementById('successRate');
-        if (successElement.textContent !== SUCCESS_RATE.toFixed(1) + '%') {
-          successElement.textContent = SUCCESS_RATE.toFixed(1) + '%';
+        if (successRateEl && successRateEl.textContent !== SUCCESS_RATE.toFixed(1) + '%') {
+          successRateEl.textContent = SUCCESS_RATE.toFixed(1) + '%';
         }
 
-        // Make sure the ring stays filled after BFCache restore
         const ring = document.getElementById('ringFill');
         if (ring) {
-          const circumference = 2 * Math.PI * 50;
+          const circumference = 2 * Math.PI * RING_RADIUS;
           ring.style.strokeDasharray = circumference;
           ring.style.strokeDashoffset = circumference * (1 - SUCCESS_RATE / 100);
         }
@@ -1080,19 +1904,31 @@
       if (!isInitialized) initializePage();
     });
 
-    window.addEventListener('orientationchange', () => setTimeout(() => window.scrollTo(0, 0), 100));
+    window.addEventListener('orientationchange', () => {
+      closeList(false);
+      setTimeout(() => window.scrollTo(0, 0), 100);
+    });
 
+    // Prevent accidental double-tap zoom — never block interactive elements
     let lastTouchEnd = 0;
     document.addEventListener('touchend', (e) => {
+      const target = e.target;
+      const isInteractive = target && target.closest
+        ? target.closest('select, option, input, textarea, a, button')
+        : false;
+
       const now = Date.now();
-      if (now - lastTouchEnd <= 300) e.preventDefault();
+      if (!isInteractive && now - lastTouchEnd <= 300) e.preventDefault();
       lastTouchEnd = now;
     }, false);
 
-    document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    document.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
 
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
+        closeList(false);
         const rate = document.getElementById('successRate');
         if (rate) {
           rate.style.transform = 'scale(1.05)';
