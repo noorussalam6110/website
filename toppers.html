@@ -45,6 +45,7 @@
       -webkit-font-smoothing: antialiased;
     }
 
+    /* Background Blurs */
     body::before, body::after {
       content: ''; position: fixed; border-radius: 50%; pointer-events: none;
       filter: blur(100px); z-index: -1; will-change: transform;
@@ -637,6 +638,21 @@
       .rank-mini-name { font-size: .6rem; }
       .rank-mini-mark { font-size: .52rem; }
     }
+
+    /* ═══════════ MOBILE PERFORMANCE OPTIMIZATION ═══════════ */
+    @media (max-width: 768px) {
+      /* Disable heavy blurs and animations for mobile */
+      body::before, body::after { display: none; }
+      .glass, .navbar, .modal-content, .preview-buttons, .toast, #certificatePreview {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        background-color: var(--panel-solid) !important;
+      }
+      .navbar { background-color: var(--bg-body) !important; }
+      .loading, .navbar-brand i, .btn-liquid { box-shadow: none !important; filter: none !important; }
+      .photo-container { box-shadow: 0 0 0 4px rgba(251,191,36,.1) !important; }
+      .photo-container::before { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -646,14 +662,14 @@
       <a class="navbar-brand" href="index.html">
         <i class="bi bi-trophy-fill"></i> TOPPERS
       </a>
-        <div class="d-flex gap-2">
-          <button onclick="history.back()" class="btn-glass" style="padding:10px 18px; font-size:.88rem;">
-            <i class="bi bi-arrow-left"></i> Back
-          </button>
-          <a href="dashboard.html" class="btn-glass" style="padding:10px 18px; font-size:.88rem;">
-            <i class="bi bi-grid-fill"></i> Dashboard
-          </a>
-        </div>
+      <div class="d-flex gap-2">
+        <button onclick="history.back()" class="btn-glass" style="padding:10px 18px; font-size:.88rem;">
+          <i class="bi bi-arrow-left"></i> Back
+        </button>
+        <a href="dashboard.html" class="btn-glass" style="padding:10px 18px; font-size:.88rem;">
+          <i class="bi bi-grid-fill"></i> Dashboard
+        </a>
+      </div>
     </div>
   </nav>
 
@@ -899,13 +915,16 @@
       setTimeout(() => ripple.remove(), 700);
     });
 
-    document.addEventListener('mousemove', (e) => {
-      const tile = e.target.closest('.rank-mini');
-      if (!tile) return;
-      const r = tile.getBoundingClientRect();
-      tile.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-      tile.style.setProperty('--my', (e.clientY - r.top) + 'px');
-    });
+    // Only add mousemove listener for devices with hover (desktop)
+    if (window.matchMedia("(hover: hover)").matches) {
+      document.addEventListener('mousemove', (e) => {
+        const tile = e.target.closest('.rank-mini');
+        if (!tile) return;
+        const r = tile.getBoundingClientRect();
+        tile.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+        tile.style.setProperty('--my', (e.clientY - r.top) + 'px');
+      });
+    }
 
     /* ═══════════ CSV PARSER ═══════════ */
     function parseCsv(text) {
@@ -1096,9 +1115,12 @@
     };
 
     function triggerSplitAnimation(student) {
+      // Confetti for mobile optimized (less particles)
       if (typeof confetti === 'function') {
+        const isMobile = window.innerWidth < 768;
         confetti({
-          particleCount: 90, spread: 75, origin: { y: 0.5 },
+          particleCount: isMobile ? 40 : 90, 
+          spread: 75, origin: { y: 0.5 },
           colors: ['#FBBF24', '#06b6d4', '#ec4899', '#10b981']
         });
       }
@@ -1168,9 +1190,8 @@
 
     function saveCroppedImage() {
       if (!cropperInstance || !selectedStudent) return;
-      // HD ക്വാളിറ്റിക്കായി ഫോട്ടോ റെസല്യൂഷൻ കൂട്ടി (800x1000 -> 1600x2000)
-      const cropped = cropperInstance.getCroppedCanvas({ width: 1600, height: 2000 });
-      uploadedPhoto = cropped.toDataURL('image/jpeg', 0.95); 
+      const cropped = cropperInstance.getCroppedCanvas({ width: 1200, height: 1500 }); // Slightly reduced from 1600x2000 for speed
+      uploadedPhoto = cropped.toDataURL('image/jpeg', 0.9); 
       document.getElementById('studentPhoto').src = uploadedPhoto;
       localStorage.setItem('photo_' + selectedStudent.class + '_' + selectedStudent.name, uploadedPhoto);
       bsCropModal.hide();
@@ -1188,10 +1209,10 @@
       document.getElementById('loading').classList.remove('active');
     }
 
-    /* ═══════════ RENDER CANVAS (HD VERSION) ═══════════ */
+    /* ═══════════ RENDER CANVAS (OPTIMIZED HD) ═══════════ */
     async function renderCertificateCanvas(name, cls, photo, rank) {
-      // HD റെസല്യൂഷൻ (1080x1350 -> 2160x2700)
-      const w = 2160, h = 2700;
+      // Optimized HD Resolution (1920x2400 is still very high quality but faster to process)
+      const w = 1920, h = 2400;
       const canvas = document.createElement('canvas');
       canvas.width = w; canvas.height = h;
       const ctx = canvas.getContext('2d');
@@ -1214,8 +1235,7 @@
           const img = await loadImage(photo);
           ctx.save();
           
-          // HD-യ്ക്ക് അനുസൃതമായി കോർഡിനേറ്റുകൾ ഇരട്ടിപ്പിച്ചു
-          const px = 160, py = 360, pw = 760, ph = 950, r = 240;
+          const px = 140, py = 320, pw = 680, ph = 850, r = 200;
           
           ctx.beginPath();
           ctx.moveTo(px, py); 
@@ -1234,7 +1254,7 @@
 
           // White Border
           ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 20;
+          ctx.lineWidth = 18;
           ctx.beginPath();
           ctx.moveTo(px, py);
           ctx.lineTo(px + pw - r, py);
@@ -1253,14 +1273,13 @@
       ctx.shadowBlur = 0;
       ctx.shadowOffsetY = 0;
 
-      // HD-യ്ക്ക് അനുസൃതമായി ടെക്സ്റ്റ് സ്ഥാനങ്ങളും വലിപ്പവും ഇരട്ടിപ്പിച്ചു
-      const textX = 1040; 
-      let currentY = 960; 
-      const lineGap = 150;
+      const textX = 920; 
+      let currentY = 850; 
+      const lineGap = 130;
 
       // 1. Name (Yellow, Bold)
       ctx.fillStyle = '#FFD700'; 
-      ctx.font = 'bold 92px "Montserrat", sans-serif';
+      ctx.font = 'bold 80px "Montserrat", sans-serif';
       const parts = String(name).split(' ');
       if (parts.length > 1 && name.length > 15) {
         ctx.fillText(parts[0], textX, currentY);
@@ -1272,21 +1291,21 @@
 
       // 2. Class (White)
       ctx.fillStyle = '#ffffff'; 
-      ctx.font = 'bold 72px "Montserrat", sans-serif';
+      ctx.font = 'bold 64px "Montserrat", sans-serif';
       ctx.fillText('Class ' + cls, textX, currentY + lineGap);
 
       // 3. Achiever Box (White Rounded Box)
       let achText = rank === 1 ? 'Gold Achiever' : (rank === 2 ? 'Silver Achiever' : 'Bronze Achiever');
       let achColor = rank === 1 ? '#D97706' : (rank === 2 ? '#475569' : '#92400E');
       
-      ctx.font = 'bold 60px "Montserrat", sans-serif';
+      ctx.font = 'bold 52px "Montserrat", sans-serif';
       const textWidth = ctx.measureText(achText).width;
-      const boxPaddingX = 50;
+      const boxPaddingX = 45;
       const boxW = textWidth + boxPaddingX * 2;
-      const boxH = 112;
+      const boxH = 100;
       const boxX = textX;
-      const boxY = currentY + lineGap * 2 - 30;
-      const boxR = 56;
+      const boxY = currentY + lineGap * 2 - 25;
+      const boxR = 50;
 
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
@@ -1315,45 +1334,48 @@
     window.previewCertificate = async function () {
       if (!selectedStudent) return;
       showLoading('Generating poster...');
-      try {
-        await document.fonts.ready;
-        const canvas = await renderCertificateCanvas(
-          selectedStudent.name, selectedStudent.class, uploadedPhoto, selectedStudent.rank
-        );
-        hideLoading();
+      
+      // Use setTimeout to allow the loading spinner to render on the UI thread before heavy canvas work starts
+      setTimeout(async () => {
+        try {
+          await document.fonts.ready;
+          const canvas = await renderCertificateCanvas(
+            selectedStudent.name, selectedStudent.class, uploadedPhoto, selectedStudent.rank
+          );
+          hideLoading();
 
-        const pCanvas = document.getElementById('previewCanvas');
-        // പ്രിവ്യൂവിനായി വലിപ്പം കുറച്ച് സെറ്റ് ചെയ്യുന്നു (HD കാൻവാസിൽ നിന്ന്)
-        pCanvas.width = 864; pCanvas.height = 1080;
-        pCanvas.getContext('2d').drawImage(canvas, 0, 0, 2160, 2700, 0, 0, 864, 1080);
+          const pCanvas = document.getElementById('previewCanvas');
+          pCanvas.width = 768; pCanvas.height = 960;
+          pCanvas.getContext('2d').drawImage(canvas, 0, 0, 1920, 2400, 0, 0, 768, 960);
 
-        const overlay = document.getElementById('certificatePreview');
-        overlay.classList.add('active');
-        overlay.setAttribute('aria-hidden', 'false');
-        document.body.style.overflow = 'hidden';
+          const overlay = document.getElementById('certificatePreview');
+          overlay.classList.add('active');
+          overlay.setAttribute('aria-hidden', 'false');
+          document.body.style.overflow = 'hidden';
 
-        const old = document.querySelector('.preview-buttons');
-        if (old) old.remove();
+          const old = document.querySelector('.preview-buttons');
+          if (old) old.remove();
 
-        const btnDiv = document.createElement('div');
-        btnDiv.className = 'preview-buttons';
-        btnDiv.innerHTML =
-          '<button class="download-btn" type="button" onclick="downloadCertificate()">' +
-            '<i class="bi bi-download"></i> Download HD' +
-          '</button>' +
-          '<button class="share-btn" type="button" onclick="sharePoster()">' +
-            '<i class="bi bi-share-fill"></i> Share' +
-          '</button>';
-        overlay.appendChild(btnDiv);
+          const btnDiv = document.createElement('div');
+          btnDiv.className = 'preview-buttons';
+          btnDiv.innerHTML =
+            '<button class="download-btn" type="button" onclick="downloadCertificate()">' +
+              '<i class="bi bi-download"></i> Download HD' +
+            '</button>' +
+            '<button class="share-btn" type="button" onclick="sharePoster()">' +
+              '<i class="bi bi-share-fill"></i> Share' +
+            '</button>';
+          overlay.appendChild(btnDiv);
 
-        if (typeof confetti === 'function') {
-          confetti({ particleCount: 60, spread: 60, origin: { y: 0.3 },
-            colors: ['#FBBF24', '#06b6d4', '#10b981'] });
+          if (typeof confetti === 'function') {
+            confetti({ particleCount: 50, spread: 60, origin: { y: 0.3 },
+              colors: ['#FBBF24', '#06b6d4', '#10b981'] });
+          }
+        } catch (e) {
+          console.error(e); hideLoading();
+          showToast('Poster generate ചെയ്യാൻ കഴിഞ്ഞില്ല', 'error');
         }
-      } catch (e) {
-        console.error(e); hideLoading();
-        showToast('Poster generate ചെയ്യാൻ കഴിഞ്ഞില്ല', 'error');
-      }
+      }, 50);
     };
 
     window.closeCertificatePreview = function () {
@@ -1369,56 +1391,62 @@
     window.downloadCertificate = async function () {
       if (!selectedStudent) return;
       showLoading('Creating HD file...');
-      try {
-        await document.fonts.ready;
-        const canvas = await renderCertificateCanvas(
-          selectedStudent.name, selectedStudent.class, uploadedPhoto, selectedStudent.rank
-        );
-        // HD ക്വാളിറ്റി (0.95)
-        const img = canvas.toDataURL('image/jpeg', 0.95);
-        const a = document.createElement('a');
-        a.href = img;
-        a.download = 'Noorussalam_HD_Class' + selectedStudent.class + '_' +
-                     selectedStudent.name.replace(/\s+/g, '_') + '.jpg';
-        a.click();
-        if (typeof confetti === 'function') {
-          confetti({ particleCount: 120, spread: 90, origin: { y: 0.6 },
-            colors: ['#FBBF24', '#06b6d4', '#ec4899', '#10b981'] });
+      
+      setTimeout(async () => {
+        try {
+          await document.fonts.ready;
+          const canvas = await renderCertificateCanvas(
+            selectedStudent.name, selectedStudent.class, uploadedPhoto, selectedStudent.rank
+          );
+          const img = canvas.toDataURL('image/jpeg', 0.9); // Reduced to 0.9 for better file size vs quality balance
+          const a = document.createElement('a');
+          a.href = img;
+          a.download = 'Noorussalam_HD_Class' + selectedStudent.class + '_' +
+                       selectedStudent.name.replace(/\s+/g, '_') + '.jpg';
+          a.click();
+          
+          if (typeof confetti === 'function') {
+            confetti({ particleCount: 100, spread: 90, origin: { y: 0.6 },
+              colors: ['#FBBF24', '#06b6d4', '#ec4899', '#10b981'] });
+          }
+          showToast('HD Poster ഡൗൺലോഡ് ചെയ്തു!', 'success');
+          hideLoading();
+        } catch (e) {
+          console.error(e); hideLoading();
+          showToast('Download failed', 'error');
         }
-        showToast('HD Poster ഡൗൺലോഡ് ചെയ്തു!', 'success');
-        hideLoading();
-      } catch (e) {
-        console.error(e); hideLoading();
-        showToast('Download failed', 'error');
-      }
+      }, 50);
     };
 
     /* ═══════════ SHARE ═══════════ */
     window.sharePoster = async function () {
       if (!selectedStudent) return;
       showLoading('Preparing to share...');
-      try {
-        await document.fonts.ready;
-        const canvas = await renderCertificateCanvas(
-          selectedStudent.name, selectedStudent.class, uploadedPhoto, selectedStudent.rank
-        );
-        canvas.toBlob(async (blob) => {
-          const file = new File([blob], 'topper_poster.jpg', { type: 'image/jpeg' });
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({
-              files: [file],
-              title: 'Noorussalam Topper',
-              text: 'Congratulations to ' + selectedStudent.name + '!'
-            });
-          } else {
-            showToast('ഈ ബ്രൗസറിൽ Share ലഭ്യമല്ല — Download ഉപയോഗിക്കുക', 'info', 4000);
-          }
+      
+      setTimeout(async () => {
+        try {
+          await document.fonts.ready;
+          const canvas = await renderCertificateCanvas(
+            selectedStudent.name, selectedStudent.class, uploadedPhoto, selectedStudent.rank
+          );
+          canvas.toBlob(async (blob) => {
+            const file = new File([blob], 'topper_poster.jpg', { type: 'image/jpeg' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                files: [file],
+                title: 'Noorussalam Topper',
+                text: 'Congratulations to ' + selectedStudent.name + '!'
+              });
+            } else {
+              showToast('ഈ ബ്രൗസറിൽ Share ലഭ്യമല്ല — Download ഉപയോഗിക്കുക', 'info', 4000);
+            }
+            hideLoading();
+          }, 'image/jpeg', 0.9);
+        } catch (e) {
           hideLoading();
-        }, 'image/jpeg', 0.95);
-      } catch (e) {
-        hideLoading();
-        if (e.name !== 'AbortError') showToast('Share failed', 'error');
-      }
+          if (e.name !== 'AbortError') showToast('Share failed', 'error');
+        }
+      }, 50);
     };
 
     loadFromSheet();
