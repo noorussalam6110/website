@@ -45,7 +45,6 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Background Blurs */
     body::before, body::after {
       content: ''; position: fixed; border-radius: 50%; pointer-events: none;
       filter: blur(100px); z-index: -1; will-change: transform;
@@ -438,13 +437,14 @@
     .photo-container:hover { box-shadow: 0 0 0 6px rgba(251,191,36,.10), 0 15px 50px -8px rgba(251,191,36,.5); }
     @keyframes rotate { to { transform: rotate(360deg); } }
 
-    #studentPhoto { width: 100%; height: 100%; object-fit: cover; display: block; position: relative; z-index: 1; }
+    #studentPhoto { width: 100%; height: 100%; object-fit: cover; display: block; position: relative; z-index: 1; pointer-events: none; }
     #studentPhoto[src=""] { display: none; }
 
     .photo-placeholder {
       position: absolute; inset: 0;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       color: var(--muted); gap: 6px; font-size: .72rem; font-weight: 600;
+      pointer-events: none;
     }
     .photo-placeholder i { font-size: 2.2rem; color: rgba(251,191,36,.4); }
     #studentPhoto[src]:not([src=""]) + .photo-placeholder { display: none; }
@@ -454,6 +454,7 @@
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       gap: 4px; opacity: 0; transition: opacity .25s;
       z-index: 3; color: #fff;
+      pointer-events: none; /* Prevents blocking clicks on the container */
     }
     .upload-overlay i { font-size: 1.8rem; color: var(--gold); }
     .upload-overlay span { font-size: .75rem; font-weight: 700; }
@@ -480,10 +481,10 @@
     .modal-body { padding: 20px 22px; }
     .btn-close { filter: invert(1) brightness(.7); opacity: .6; }
     .btn-close:hover { opacity: 1; }
-    .crop-modal-dialog { max-width: 520px; width: 95%; }
+    .crop-modal-dialog { max-width: 520px; width: 95%; margin: 1.75rem auto; }
     .crop-container {
       background: #000; border-radius: 12px; overflow: hidden;
-      height: 60vh; min-height: 300px; width: 100%;
+      height: 50vh; min-height: 300px; max-height: 600px; width: 100%;
     }
     .crop-container img { display: block; max-width: 100%; }
 
@@ -641,7 +642,6 @@
 
     /* ═══════════ MOBILE PERFORMANCE OPTIMIZATION ═══════════ */
     @media (max-width: 768px) {
-      /* Disable heavy blurs and animations for mobile */
       body::before, body::after { display: none; }
       .glass, .navbar, .modal-content, .preview-buttons, .toast, #certificatePreview {
         backdrop-filter: none !important;
@@ -748,6 +748,7 @@
           <h3 class="preview-name" id="selectedNameDisplay">Student Name</h3>
           <p class="preview-meta" id="selectedMeta"></p>
 
+          <!-- Photo Container -->
           <div class="photo-container" onclick="openCropModal()">
             <img id="studentPhoto" src="" alt="Student Photo">
             <div class="photo-placeholder">
@@ -781,6 +782,9 @@
       <p class="f-copy">© 2026 · All rights reserved</p>
     </footer>
   </main>
+
+  <!-- Hidden File Input -->
+  <input type="file" id="photoInput" accept="image/*" style="display: none;">
 
   <div class="modal fade" id="cropModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
     <div class="modal-dialog crop-modal-dialog modal-dialog-centered">
@@ -844,7 +848,6 @@
     let selectedStudent = null;
     let uploadedPhoto = null;
     let cropperInstance = null;
-    let currentFileToCrop = null;
     let bsCropModal = null;
 
     const imageCache = {};
@@ -864,6 +867,7 @@
 
     const classSelect = document.getElementById('classSelect');
     const studentSelect = document.getElementById('studentSelect');
+    const photoInput = document.getElementById('photoInput');
 
     bsCropModal = new bootstrap.Modal(document.getElementById('cropModal'));
     classSelect.addEventListener('change', updateStudentList);
@@ -915,7 +919,6 @@
       setTimeout(() => ripple.remove(), 700);
     });
 
-    // Only add mousemove listener for devices with hover (desktop)
     if (window.matchMedia("(hover: hover)").matches) {
       document.addEventListener('mousemove', (e) => {
         const tile = e.target.closest('.rank-mini');
@@ -1115,7 +1118,6 @@
     };
 
     function triggerSplitAnimation(student) {
-      // Confetti for mobile optimized (less particles)
       if (typeof confetti === 'function') {
         const isMobile = window.innerWidth < 768;
         confetti({
@@ -1157,46 +1159,71 @@
       uploadedPhoto = null;
     };
 
-    /* ═══════════ PHOTO / CROP ═══════════ */
+    /* ═══════════ PHOTO / CROP LOGIC (FIXED) ═══════════ */
     window.openCropModal = function () {
       if (!selectedStudent) return;
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = 'image/*';
-      input.onchange = (e) => {
-        currentFileToCrop = e.target.files[0];
-        if (currentFileToCrop) bsCropModal.show();
-      };
-      input.click();
+      // Reset input value so selecting the same file again triggers the change event
+      photoInput.value = ''; 
+      photoInput.click();
     };
 
-    document.getElementById('cropModal').addEventListener('shown.bs.modal', () => {
-      if (!currentFileToCrop) return;
+    // Listen for file selection
+    photoInput.addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
       const reader = new FileReader();
       reader.onload = (ev) => {
         const img = document.getElementById('modalCropImage');
         img.src = ev.target.result;
-        img.onload = () => {
-          if (cropperInstance) cropperInstance.destroy();
-          cropperInstance = new Cropper(img, {
-            aspectRatio: 4 / 5, viewMode: 1, dragMode: 'move',
-            autoCropArea: 0.9, responsive: true
-          });
-        };
+        // Show modal only after image source is set
+        bsCropModal.show();
       };
-      reader.readAsDataURL(currentFileToCrop);
-      currentFileToCrop = null;
+      reader.readAsDataURL(file);
+    });
+
+    // Initialize Cropper when modal is fully shown
+    document.getElementById('cropModal').addEventListener('shown.bs.modal', () => {
+      const img = document.getElementById('modalCropImage');
+      
+      const initCropper = () => {
+        if (cropperInstance) cropperInstance.destroy();
+        cropperInstance = new Cropper(img, {
+          aspectRatio: 4 / 5, 
+          viewMode: 1, 
+          dragMode: 'move',
+          autoCropArea: 0.9, 
+          responsive: true
+        });
+      };
+
+      // Ensure image is loaded before initializing
+      if (img.complete && img.naturalHeight !== 0) {
+        initCropper();
+      } else {
+        img.onload = initCropper;
+      }
+    });
+
+    // Clean up cropper instance when modal is closed
+    document.getElementById('cropModal').addEventListener('hidden.bs.modal', () => {
+      if (cropperInstance) {
+        cropperInstance.destroy();
+        cropperInstance = null;
+      }
+      document.getElementById('modalCropImage').src = ''; // Clear source
     });
 
     function saveCroppedImage() {
       if (!cropperInstance || !selectedStudent) return;
-      const cropped = cropperInstance.getCroppedCanvas({ width: 1200, height: 1500 }); // Slightly reduced from 1600x2000 for speed
+      
+      const cropped = cropperInstance.getCroppedCanvas({ width: 1200, height: 1500 }); 
       uploadedPhoto = cropped.toDataURL('image/jpeg', 0.9); 
+      
       document.getElementById('studentPhoto').src = uploadedPhoto;
       localStorage.setItem('photo_' + selectedStudent.class + '_' + selectedStudent.name, uploadedPhoto);
+      
       bsCropModal.hide();
-      cropperInstance.destroy();
-      cropperInstance = null;
       showToast('ഫോട്ടോ സേവ് ചെയ്തു', 'success');
     }
 
@@ -1211,7 +1238,6 @@
 
     /* ═══════════ RENDER CANVAS (OPTIMIZED HD) ═══════════ */
     async function renderCertificateCanvas(name, cls, photo, rank) {
-      // Optimized HD Resolution (1920x2400 is still very high quality but faster to process)
       const w = 1920, h = 2400;
       const canvas = document.createElement('canvas');
       canvas.width = w; canvas.height = h;
@@ -1229,7 +1255,7 @@
         ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
       }
 
-      // Photo (Top-Right Rounded)
+      // Photo
       if (photo) {
         try {
           const img = await loadImage(photo);
@@ -1277,7 +1303,7 @@
       let currentY = 850; 
       const lineGap = 130;
 
-      // 1. Name (Yellow, Bold)
+      // 1. Name
       ctx.fillStyle = '#FFD700'; 
       ctx.font = 'bold 80px "Montserrat", sans-serif';
       const parts = String(name).split(' ');
@@ -1289,12 +1315,12 @@
         ctx.fillText(name, textX, currentY);
       }
 
-      // 2. Class (White)
+      // 2. Class
       ctx.fillStyle = '#ffffff'; 
       ctx.font = 'bold 64px "Montserrat", sans-serif';
       ctx.fillText('Class ' + cls, textX, currentY + lineGap);
 
-      // 3. Achiever Box (White Rounded Box)
+      // 3. Achiever Box
       let achText = rank === 1 ? 'Gold Achiever' : (rank === 2 ? 'Silver Achiever' : 'Bronze Achiever');
       let achColor = rank === 1 ? '#D97706' : (rank === 2 ? '#475569' : '#92400E');
       
@@ -1321,7 +1347,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Box Text
       ctx.fillStyle = achColor;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -1335,7 +1360,6 @@
       if (!selectedStudent) return;
       showLoading('Generating poster...');
       
-      // Use setTimeout to allow the loading spinner to render on the UI thread before heavy canvas work starts
       setTimeout(async () => {
         try {
           await document.fonts.ready;
@@ -1398,7 +1422,7 @@
           const canvas = await renderCertificateCanvas(
             selectedStudent.name, selectedStudent.class, uploadedPhoto, selectedStudent.rank
           );
-          const img = canvas.toDataURL('image/jpeg', 0.9); // Reduced to 0.9 for better file size vs quality balance
+          const img = canvas.toDataURL('image/jpeg', 0.9); 
           const a = document.createElement('a');
           a.href = img;
           a.download = 'Noorussalam_HD_Class' + selectedStudent.class + '_' +
