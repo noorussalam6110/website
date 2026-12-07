@@ -9,7 +9,8 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600;700;800&family=Montserrat:wght@700;800&family=Unbounded:wght@600;700;800&family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Added Poppins for the poster text -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Hanken+Grotesk:wght@500;600;700;800&family=Unbounded:wght@600;700;800&family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/cropperjs@1.5.12/dist/cropper.min.css" rel="stylesheet">
@@ -1162,12 +1163,10 @@
     /* ═══════════ PHOTO / CROP LOGIC (FIXED) ═══════════ */
     window.openCropModal = function () {
       if (!selectedStudent) return;
-      // Reset input value so selecting the same file again triggers the change event
       photoInput.value = ''; 
       photoInput.click();
     };
 
-    // Listen for file selection
     photoInput.addEventListener('change', function(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -1176,13 +1175,11 @@
       reader.onload = (ev) => {
         const img = document.getElementById('modalCropImage');
         img.src = ev.target.result;
-        // Show modal only after image source is set
         bsCropModal.show();
       };
       reader.readAsDataURL(file);
     });
 
-    // Initialize Cropper when modal is fully shown
     document.getElementById('cropModal').addEventListener('shown.bs.modal', () => {
       const img = document.getElementById('modalCropImage');
       
@@ -1197,7 +1194,6 @@
         });
       };
 
-      // Ensure image is loaded before initializing
       if (img.complete && img.naturalHeight !== 0) {
         initCropper();
       } else {
@@ -1205,20 +1201,20 @@
       }
     });
 
-    // Clean up cropper instance when modal is closed
     document.getElementById('cropModal').addEventListener('hidden.bs.modal', () => {
       if (cropperInstance) {
         cropperInstance.destroy();
         cropperInstance = null;
       }
-      document.getElementById('modalCropImage').src = ''; // Clear source
+      document.getElementById('modalCropImage').src = ''; 
     });
 
     function saveCroppedImage() {
       if (!cropperInstance || !selectedStudent) return;
       
-      const cropped = cropperInstance.getCroppedCanvas({ width: 1200, height: 1500 }); 
-      uploadedPhoto = cropped.toDataURL('image/jpeg', 0.9); 
+      // Restored HD crop size
+      const cropped = cropperInstance.getCroppedCanvas({ width: 1600, height: 2000 }); 
+      uploadedPhoto = cropped.toDataURL('image/jpeg', 0.95); 
       
       document.getElementById('studentPhoto').src = uploadedPhoto;
       localStorage.setItem('photo_' + selectedStudent.class + '_' + selectedStudent.name, uploadedPhoto);
@@ -1236,9 +1232,10 @@
       document.getElementById('loading').classList.remove('active');
     }
 
-    /* ═══════════ RENDER CANVAS (OPTIMIZED HD) ═══════════ */
+    /* ═══════════ RENDER CANVAS (UPDATED HD & FONT) ═══════════ */
     async function renderCertificateCanvas(name, cls, photo, rank) {
-      const w = 1920, h = 2400;
+      // High Resolution HD Canvas
+      const w = 2160, h = 2700;
       const canvas = document.createElement('canvas');
       canvas.width = w; canvas.height = h;
       const ctx = canvas.getContext('2d');
@@ -1261,7 +1258,7 @@
           const img = await loadImage(photo);
           ctx.save();
           
-          const px = 140, py = 320, pw = 680, ph = 850, r = 200;
+          const px = 160, py = 360, pw = 760, ph = 950, r = 240;
           
           ctx.beginPath();
           ctx.moveTo(px, py); 
@@ -1280,7 +1277,7 @@
 
           // White Border
           ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 18;
+          ctx.lineWidth = 20;
           ctx.beginPath();
           ctx.moveTo(px, py);
           ctx.lineTo(px + pw - r, py);
@@ -1299,13 +1296,14 @@
       ctx.shadowBlur = 0;
       ctx.shadowOffsetY = 0;
 
-      const textX = 920; 
-      let currentY = 850; 
-      const lineGap = 130;
+      const textX = 1040; 
+      let currentY = 1000; // Moved down as requested
+      const lineGap = 110; // Reduced gap
+      const textFont = '"Poppins", sans-serif'; // Changed font
 
-      // 1. Name
+      // 1. Name (Yellow, Bold)
       ctx.fillStyle = '#FFD700'; 
-      ctx.font = 'bold 80px "Montserrat", sans-serif';
+      ctx.font = '800 92px ' + textFont;
       const parts = String(name).split(' ');
       if (parts.length > 1 && name.length > 15) {
         ctx.fillText(parts[0], textX, currentY);
@@ -1315,23 +1313,23 @@
         ctx.fillText(name, textX, currentY);
       }
 
-      // 2. Class
+      // 2. Class (White)
       ctx.fillStyle = '#ffffff'; 
-      ctx.font = 'bold 64px "Montserrat", sans-serif';
+      ctx.font = '700 72px ' + textFont;
       ctx.fillText('Class ' + cls, textX, currentY + lineGap);
 
-      // 3. Achiever Box
+      // 3. Achiever Box (White Rounded Box)
       let achText = rank === 1 ? 'Gold Achiever' : (rank === 2 ? 'Silver Achiever' : 'Bronze Achiever');
       let achColor = rank === 1 ? '#D97706' : (rank === 2 ? '#475569' : '#92400E');
       
-      ctx.font = 'bold 52px "Montserrat", sans-serif';
+      ctx.font = '800 56px ' + textFont;
       const textWidth = ctx.measureText(achText).width;
       const boxPaddingX = 45;
       const boxW = textWidth + boxPaddingX * 2;
-      const boxH = 100;
+      const boxH = 110;
       const boxX = textX;
-      const boxY = currentY + lineGap * 2 - 25;
-      const boxR = 50;
+      const boxY = currentY + lineGap + 40; // Tighter position
+      const boxR = 55;
 
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
@@ -1347,6 +1345,7 @@
       ctx.closePath();
       ctx.fill();
 
+      // Box Text
       ctx.fillStyle = achColor;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -1369,8 +1368,8 @@
           hideLoading();
 
           const pCanvas = document.getElementById('previewCanvas');
-          pCanvas.width = 768; pCanvas.height = 960;
-          pCanvas.getContext('2d').drawImage(canvas, 0, 0, 1920, 2400, 0, 0, 768, 960);
+          pCanvas.width = 864; pCanvas.height = 1080;
+          pCanvas.getContext('2d').drawImage(canvas, 0, 0, 2160, 2700, 0, 0, 864, 1080);
 
           const overlay = document.getElementById('certificatePreview');
           overlay.classList.add('active');
@@ -1422,7 +1421,8 @@
           const canvas = await renderCertificateCanvas(
             selectedStudent.name, selectedStudent.class, uploadedPhoto, selectedStudent.rank
           );
-          const img = canvas.toDataURL('image/jpeg', 0.9); 
+          // Max quality (1.0) for download
+          const img = canvas.toDataURL('image/jpeg', 1.0); 
           const a = document.createElement('a');
           a.href = img;
           a.download = 'Noorussalam_HD_Class' + selectedStudent.class + '_' +
@@ -1465,7 +1465,7 @@
               showToast('ഈ ബ്രൗസറിൽ Share ലഭ്യമല്ല — Download ഉപയോഗിക്കുക', 'info', 4000);
             }
             hideLoading();
-          }, 'image/jpeg', 0.9);
+          }, 'image/jpeg', 0.95);
         } catch (e) {
           hideLoading();
           if (e.name !== 'AbortError') showToast('Share failed', 'error');
