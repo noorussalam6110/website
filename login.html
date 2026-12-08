@@ -7721,13 +7721,19 @@ async function saveMarksBulk(){
       rows
     );
     if(!_res.success) throw new Error('Save failed (data restored)');
-    showToast('✅ Saved '+rows.length+' — Auto-recalculating ranks...','success');
-    // 🔄 FIX: Auto-recalculate overall rank
-    if(typeof window.calculateOverallMadrasaRank === 'function'){
-      setTimeout(async function(){
-        try { await window.calculateOverallMadrasaRank(); } catch(e){}
-      }, 1000);
-    }
+showToast('✅ Saved '+rows.length+' — Auto-recalculating ranks...','success');
+
+// Class rank (current class)
+if (typeof autoCalculateRanks === 'function' && currentAdminClass && currentAdminClass !== 'all') {
+  setTimeout(function(){ autoCalculateRanks(); }, 800);
+}
+
+// Overall rank
+if (typeof window.calculateOverallMadrasaRank === 'function') {
+  setTimeout(async function(){
+    try { await window.calculateOverallMadrasaRank(); } catch(e){}
+  }, 1500);
+}
   }catch(e){showToast('❌ '+e.message,'error');}
   btn.disabled=false;btn.innerHTML='<i class="fas fa-save"></i> Save Marks';
 }
@@ -7817,41 +7823,173 @@ async function bulkUpdateGrades(){
 }
 
 async function autoCalculateRanks(){
-  if(!currentAdminClass||currentAdminClass==='all'){showToast('Specific class select ചെയ്യുക','error');return;}
-  if(!confirm('Recalculate ranks?'))return;
-  try{
-    var sr=await supabaseClient.from('students').select('studentid,name,is_inactive').eq('class',currentAdminClass);
-    var students=(sr.data||[]).filter(function(s){return s.is_inactive !== true;});
-    if(students.length===0){showToast('No students','error');return;}
-    var ids=students.map(function(s){return s.studentid;});
-    var mr=await supabaseClient.from('exam_marks').select('studentid,obtained_marks,max_marks').in('studentid',ids);
-    var marks=mr.data||[];
-    var stats={};
-    students.forEach(function(s){stats[s.studentid]={obt:0,max:0,count:0};});
-    marks.forEach(function(m){
-      if(!stats[m.studentid])return;
-      var mx=Number(m.max_marks)||0;
-      if(mx>0){stats[m.studentid].obt+=Number(m.obtained_marks)||0;stats[m.studentid].max+=mx;stats[m.studentid].count++;}
-    });
-    var list=students.map(function(s){
-      var st=stats[s.studentid];
-      var pct=st.max>0?(st.obt/st.max)*100:0;
-      return Object.assign({},s,{total:st.obt,maxTotal:st.max,subjectCount:st.count,pct:pct});
-    }).sort(function(a,b){return b.pct-a.pct;});
-    var cr=0,prevPct=null;
-    for(var i=0;i<list.length;i++){
-      var s=list[i];
-      if(prevPct===null||Math.abs(s.pct-prevPct)>0.001)cr=i+1;
-      prevPct=s.pct;
-      var grade=calculateGradeFromPercent(s.pct);
-      await supabaseClient.from('students').update({rank:cr,performance:Math.round(s.pct),overallgrade:grade}).eq('studentid',s.studentid);
+  if(!currentAdminClass || currentAdminClass === 'all'){
+    showToast('Specific class select ചെയ്യുക', 'error');
+    return;
+  }
+
+  // 1. Available exams കണ്ടെത്തുക (settings + actual marks)
+  var examsFromSettings = (typeof EXAMS_LIST !== 'undefined' && Array.isArray(EXAMS_LIST)) ? EXAMS_LIST.slice() : ['First Term','Second Term','Annual'];
+  
+  var examsFromDB = [];
+  try {
+    var sr = await supabaseClient.from('students').select('studentid').eq('class', currentAdminClass);
+    var ids = (sr.data || []).map(function(s){ return s.studentid; });
+    if(ids.length){
+      var mr = await supabaseClient.from('exam_marks').select('exam_name').in('studentid', ids);
+      var set = {};
+      (mr.data || []).forEach(function(m){
+        if(m.exam_name) set[m.exam_name] = true;
+      });
+      examsFromDB = Object.keys(set);
     }
-    showToast('✅ Ranks updated ('+list.length+' students)','success');
-    if(typeof confetti!=='undefined')confetti({particleCount:120,spread:80,origin:{y:.7}});
-    loadGradesForAdmin();
-  }catch(e){showToast('❌ '+e.message,'error');}
+  } catch(e){}
+
+  // Merge + unique
+  var allExams = [];
+  examsFromSettings.concat(examsFromDB).forEach(function(e){
+    if(e && allExams.indexOf(e) === -1) allExams.push(e);
+  });
+
+  if(allExams.length === 0){
+    showToast('ഈ class-ന് exam marks കണ്ടെത്തിയില്ല', 'error');
+    return;
+  }
+
+  // 2. Nice selection modal
+  var optionsHtml = allExams.map(function(e, i){
+    return '<button type="button" class="btn-load" style="width:100%;margin-bottom:8px;justify-content:flex-start;padding:12px 16px;font-size:.9rem;" ' +
+           'onclick="window._selectedExamForRank=\'' + e.replace(/'/g, "\\'") + '\'; document.getElementById(\'examRankModal\').remove(); window._doAutoRankWithExam();">' +
+           '<i class="fas fa-file-alt" style="margin-right:10px;color:#3b82f6;"></i> ' + e +
+           '</button>';
+  }).join('');
+
+  var modal = document.createElement('div');
+  modal.id = 'examRankModal';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(3,8,28,.88);backdrop-filter:blur(12px);z-index:100800;display:flex;align-items:center;justify-content:center;padding:18px;';
+  modal.innerHTML =
+    '<div style="background:#fff;border-radius:22px;max-width:420px;width:100%;padding:22px;box-shadow:0 30px 80px -20px rgba(0,0,0,.6);">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">' +
+        '<h3 style="margin:0;font-size:1.1rem;font-weight:900;color:#0f172a;display:flex;align-items:center;gap:8px;">' +
+          '<i class="fas fa-trophy" style="color:#f59e0b;"></i> Auto Rank — Exam Select' +
+        '</h3>' +
+        '<button onclick="document.getElementById(\'examRankModal\').remove()" style="background:#f1f5f9;border:none;width:36px;height:36px;border-radius:50%;font-size:1.1rem;cursor:pointer;color:#475569;">✕</button>' +
+      '</div>' +
+      '<p style="font-size:.82rem;color:#64748b;margin:0 0 14px;line-height:1.5;">' +
+        'Class <b>' + currentAdminClass + '</b> — ഏത് exam-ന്റെ marks ഉപയോഗിച്ച് Rank, Grade, Percentage കണക്കാക്കണം?' +
+      '</p>' +
+      '<div style="max-height:340px;overflow-y:auto;">' + optionsHtml + '</div>' +
+      '<button onclick="document.getElementById(\'examRankModal\').remove()" class="btn-cancel" style="width:100%;margin-top:12px;">Cancel</button>' +
+    '</div>';
+
+  document.body.appendChild(modal);
+  modal.addEventListener('click', function(e){ if(e.target === modal) modal.remove(); });
 }
 
+// Actual calculation after exam is chosen
+window._doAutoRankWithExam = async function(){
+  var examName = window._selectedExamForRank;
+  if(!examName) return;
+
+  if(!confirm('Class ' + currentAdminClass + '\nExam: ' + examName + '\n\nഈ exam-ന്റെ marks അടിസ്ഥാനമാക്കി Rank, Grade, Percentage update ചെയ്യണോ?')) return;
+
+  showLoading(true);
+  try {
+    // Active students of the class
+    var sr = await supabaseClient.from('students')
+      .select('studentid, name, is_inactive')
+      .eq('class', currentAdminClass);
+    var students = (sr.data || []).filter(function(s){ return s.is_inactive !== true; });
+    if(students.length === 0){
+      showToast('No active students', 'error');
+      showLoading(false);
+      return;
+    }
+
+    var ids = students.map(function(s){ return s.studentid; });
+
+    // Marks of the selected exam only
+    var mr = await supabaseClient.from('exam_marks')
+      .select('studentid, obtained_marks, max_marks, subject')
+      .eq('exam_name', examName)
+      .in('studentid', ids);
+
+    var marks = mr.data || [];
+    if(marks.length === 0){
+      showToast('"' + examName + '" exam-ന് marks കണ്ടെത്തിയില്ല', 'error');
+      showLoading(false);
+      return;
+    }
+
+    // Aggregate per student (only this exam)
+    var stats = {};
+    students.forEach(function(s){
+      stats[s.studentid] = { obt: 0, max: 0, count: 0 };
+    });
+
+    marks.forEach(function(m){
+      if(!stats[m.studentid]) return;
+      var mx = Number(m.max_marks) || 0;
+      if(mx > 0){
+        stats[m.studentid].obt += Number(m.obtained_marks) || 0;
+        stats[m.studentid].max += mx;
+        stats[m.studentid].count++;
+      }
+    });
+
+    // Build list + percentage
+    var list = students.map(function(s){
+      var st = stats[s.studentid];
+      var pct = st.max > 0 ? (st.obt / st.max) * 100 : 0;
+      return {
+        studentid: s.studentid,
+        name: s.name,
+        total: st.obt,
+        maxTotal: st.max,
+        subjectCount: st.count,
+        pct: pct
+      };
+    }).sort(function(a, b){ return b.pct - a.pct; });
+
+    // Assign rank (same % = same rank)
+    var cr = 0, prevPct = null;
+    for(var i = 0; i < list.length; i++){
+      var s = list[i];
+      if(prevPct === null || Math.abs(s.pct - prevPct) > 0.001){
+        cr = i + 1;
+      }
+      prevPct = s.pct;
+      s.rank = cr;
+      s.grade = (typeof calculateGradeFromPercent === 'function')
+                  ? calculateGradeFromPercent(s.pct)
+                  : (s.pct >= 90 ? 'A+' : s.pct >= 80 ? 'A' : s.pct >= 70 ? 'B+' : s.pct >= 60 ? 'B' : s.pct >= 50 ? 'C+' : s.pct >= 40 ? 'C' : 'D');
+    }
+
+    // Update DB (parallel chunks)
+    var chunkSize = 12;
+    for(var j = 0; j < list.length; j += chunkSize){
+      var chunk = list.slice(j, j + chunkSize);
+      await Promise.all(chunk.map(function(s){
+        return supabaseClient.from('students').update({
+          rank: s.rank,
+          performance: Math.round(s.pct),
+          overallgrade: s.grade
+        }).eq('studentid', s.studentid);
+      }));
+    }
+
+    showToast('✅ ' + examName + ' — Rank updated (' + list.length + ' students)', 'success');
+    if(typeof confetti !== 'undefined') confetti({ particleCount: 120, spread: 80, origin: { y: .7 } });
+
+    // Refresh grades table
+    if(typeof loadGradesForAdmin === 'function') loadGradesForAdmin();
+
+  } catch(e){
+    console.error(e);
+    showToast('❌ ' + (e.message || e), 'error');
+  }
+  showLoading(false);
+};
 /* ============================================================ */
 /* 🌟 ADMIN: MORAL VALUES                                       */
 /* ============================================================ */
@@ -43525,26 +43663,21 @@ setInterval(function(){
 }, 1000);
 })();
 </script>
-<!-- ═══════════════════════════════════════════════════════ -->
-<!-- 🏆 OVERALL MADRASA RANK (with XP) — v150               -->
-<!-- ═══════════════════════════════════════════════════════ -->
-<script id="overall-rank-xp-v150">
+<!-- 🏆 OVERALL MADRASA RANK (with XP) — FIXED v151 -->
+<script id="overall-rank-xp-v151">
 (function(){
   'use strict';
-  console.log('🏆 Overall Madrasa Rank v150 loading...');
+  console.log('🏆 Overall Madrasa Rank v151 (Fixed) loading...');
 
-  // ═══════════════════════════════════════════════════
-  // ⚙️ CONFIG — Tune weights here
-  // ═══════════════════════════════════════════════════
   var RANK_CONFIG = {
-    extraWeight: 0.2,     // Extra × 0.2
-    xpMultiplier: 0.015,  // XP × 0.015 (100 XP = +1.5 points)
+    extraWeight: 0.2,
+    xpMultiplier: 0.015,
     includeExtra: true,
     includeXP: true
   };
 
   // ═══════════════════════════════════════════════════
-  // 🧮 CALCULATE — All students, all classes
+  // 🧮 MAIN CALCULATE FUNCTION (Fixed + Faster)
   // ═══════════════════════════════════════════════════
   window.calculateOverallMadrasaRank = async function(opts){
     opts = opts || {};
@@ -43558,20 +43691,18 @@ setInterval(function(){
     try {
       console.log('🔢 Computing Overall Rank... (extra×'+extraWeight+', XP×'+xpMultiplier+')');
 
-      // 1. Fetch Data
-      // 1. Fetch Data
       var sr = await supabaseClient.from('students').select('studentid, name, class, is_inactive');
       var allStudents = sr.data || [];
-      var students = allStudents.filter(function(s) { return s.is_inactive !== true; });
-      var inactiveStudents = allStudents.filter(function(s) { return s.is_inactive === true; });
+      var students = allStudents.filter(function(s){ return s.is_inactive !== true; });
+      var inactiveStudents = allStudents.filter(function(s){ return s.is_inactive === true; });
 
-      // 🧹 FIX: Clear stale ranks for inactive students
+      // Clear stale ranks for inactive
       if (inactiveStudents.length > 0) {
         try {
           await supabaseClient.from('students')
             .update({ madrasarank: null, totalmarks: null })
             .in('studentid', inactiveStudents.map(function(s){ return s.studentid; }));
-        } catch(e) { console.warn('Inactive rank clear failed:', e); }
+        } catch(e){ console.warn('Inactive clear failed', e); }
       }
 
       if (!students.length) return [];
@@ -43586,7 +43717,7 @@ setInterval(function(){
           (xr.data || []).forEach(function(x){
             xpMap[x.studentid] = Number(x.total_earned) || 0;
           });
-        } catch(e){ console.warn('XP fetch skipped:', e.message); }
+        } catch(e){ console.warn('XP skip', e.message); }
       }
 
       var extraMap = {};
@@ -43597,10 +43728,10 @@ setInterval(function(){
             var m = (e.marks !== null && e.marks !== undefined) ? Number(e.marks) : parseFloat(e.grade);
             if (!isNaN(m)) extraMap[e.studentid] = (extraMap[e.studentid] || 0) + m;
           });
-        } catch(e){ console.warn('Extra fetch skipped:', e.message); }
+        } catch(e){ console.warn('Extra skip', e.message); }
       }
 
-      // 2. Aggregate Marks
+      // Aggregate
       var stats = {};
       students.forEach(function(s){
         stats[s.studentid] = {
@@ -43622,7 +43753,7 @@ setInterval(function(){
         }
       });
 
-      // 3. Compute Scores
+      // Score
       var list = Object.keys(stats).map(function(k){
         var s = stats[k];
         var academicPct = s.max > 0 ? (s.obt / s.max) * 100 : 0;
@@ -43637,9 +43768,8 @@ setInterval(function(){
         });
       });
 
-      // 4. Sort & Rank
+      // Rank
       list.sort(function(a, b){ return b.score - a.score; });
-
       var rank = 0, prevScore = null;
       for (var i = 0; i < list.length; i++) {
         if (prevScore === null || Math.abs(list[i].score - prevScore) > 0.001) {
@@ -43649,16 +43779,19 @@ setInterval(function(){
         list[i].rank = rank;
       }
 
-      // 5. Update DB
-      for (var j = 0; j < list.length; j++) {
-        var s = list[j];
-        await supabaseClient.from('students').update({
-          totalmarks: Math.round(s.score * 10) / 10,
-          madrasarank: s.rank
-        }).eq('studentid', s.studentid);
+      // ⚡ FASTER: Parallel updates (chunks of 15)
+      var chunkSize = 15;
+      for (var j = 0; j < list.length; j += chunkSize) {
+        var chunk = list.slice(j, j + chunkSize);
+        await Promise.all(chunk.map(function(s){
+          return supabaseClient.from('students').update({
+            totalmarks: Math.round(s.score * 10) / 10,
+            madrasarank: s.rank
+          }).eq('studentid', s.studentid);
+        }));
       }
 
-      console.log('✅ ' + list.length + ' students ranked successfully');
+      console.log('✅ ' + list.length + ' students ranked');
       return list;
     } catch(e) {
       console.error('calculateOverallMadrasaRank:', e);
@@ -43667,7 +43800,7 @@ setInterval(function(){
   };
 
   // ═══════════════════════════════════════════════════
-  // 🎯 MAKE CARD CLICKABLE & HINT TEXT
+  // Card clickable
   // ═══════════════════════════════════════════════════
   setTimeout(function(){
     var card = document.getElementById('madrasaRankCard');
@@ -43675,7 +43808,6 @@ setInterval(function(){
       card._clickHooked = true;
       card.style.cursor = 'pointer';
       card.onclick = function(){ window.showOverallLeaderboard(); };
-      
       if (!card.querySelector('.rank-tap-hint')) {
         var hint = document.createElement('div');
         hint.className = 'rank-tap-hint';
@@ -43687,11 +43819,10 @@ setInterval(function(){
   }, 2500);
 
   // ═══════════════════════════════════════════════════
-  // 📊 LEADERBOARD
+  // Student Leaderboard Modal
   // ═══════════════════════════════════════════════════
   window.showOverallLeaderboard = async function(){
     if (typeof modal === 'undefined' || !currentUser) return;
-
     modalTitleSpan.innerText = '🏆 Overall Madrasa Rank';
     modalBodyDiv.innerHTML = '<div style="text-align:center;padding:40px;"><div class="spinner-sm" style="margin:0 auto;"></div></div>';
     modal.style.display = 'flex';
@@ -43705,11 +43836,7 @@ setInterval(function(){
       var list = r.data || [];
 
       if (!list.length) {
-        modalBodyDiv.innerHTML =
-          '<div style="text-align:center;padding:40px;color:#64748b;">' +
-            '<i class="fas fa-trophy" style="font-size:3rem;opacity:.3;display:block;margin-bottom:12px;"></i>' +
-            '<div style="font-weight:800;color:#0f172a;">Ranks not calculated yet</div>' +
-          '</div>';
+        modalBodyDiv.innerHTML = '<div style="text-align:center;padding:40px;color:#64748b;"><i class="fas fa-trophy" style="font-size:3rem;opacity:.3;display:block;margin-bottom:12px;"></i><div style="font-weight:800;color:#0f172a;">Ranks not calculated yet</div></div>';
         return;
       }
 
@@ -43717,36 +43844,27 @@ setInterval(function(){
       var colors = ['#fbbf24','#cbd5e1','#cd7f32'];
       var html = '';
 
-      // Formula Box
       html += '<div style="background:linear-gradient(135deg,#eff6ff,#fce7f3);border:1.5px solid rgba(139,92,246,.35);border-radius:16px;padding:14px 16px;margin-bottom:16px;text-align:center;">' +
                 '<div style="font-weight:900;color:#0f172a;font-size:.88rem;margin-bottom:8px;"><i class="fas fa-calculator" style="color:#7c3aed;"></i> റാങ്ക് കണക്കാക്കുന്ന വിധം</div>' +
                 '<div style="font-size:.76rem;color:#475569;font-weight:700;background:#fff;padding:10px;border-radius:10px;border:1px solid rgba(100,116,139,.1);display:inline-block;">' +
                   '<span style="color:#059669;">Acad %</span> + <span style="color:#ea580c;">(Extra × 0.2)</span> + <span style="color:#7c3aed;">(XP × 0.015)</span>' +
-                '</div>' +
-              '</div>';
+                '</div></div>';
 
-      // Top 3
       html += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;">';
       list.slice(0, 3).forEach(function(s, i){
-        html += '<div style="text-align:center;padding:14px 8px;border-radius:14px;' +
-                'background:linear-gradient(140deg,' + colors[i] + '25,' + colors[i] + '10);' +
-                'border:2px solid ' + colors[i] + ';">' +
+        html += '<div style="text-align:center;padding:14px 8px;border-radius:14px;background:linear-gradient(140deg,' + colors[i] + '25,' + colors[i] + '10);border:2px solid ' + colors[i] + ';">' +
                   '<div style="font-size:1.8rem;">' + medals[i] + '</div>' +
                   '<div style="font-weight:900;color:#0f172a;font-size:.8rem;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(s.name || '') + '</div>' +
                   '<div style="font-size:.68rem;color:#64748b;font-weight:700;">Class ' + escapeHtml(s.class || '') + '</div>' +
-                  '<div style="font-weight:900;color:' + colors[i] + ';font-size:.85rem;margin-top:6px;padding-top:6px;border-top:1px solid rgba(0,0,0,.05);">Rank #' + s.madrasarank + '</div>' +
-                '</div>';
+                  '<div style="font-weight:900;color:' + colors[i] + ';font-size:.85rem;margin-top:6px;padding-top:6px;border-top:1px solid rgba(0,0,0,.05);">Rank #' + s.madrasarank + '</div></div>';
       });
       html += '</div>';
 
-      // Rest (No Marks shown)
-      html += '<div style="background:#fff;border-radius:14px;overflow:hidden;border:1px solid rgba(100,116,139,.15);">';
-      html += '<table style="width:100%;border-collapse:collapse;font-size:.82rem;">';
-      html += '<thead><tr style="background:#f8fafc;">' +
+      html += '<div style="background:#fff;border-radius:14px;overflow:hidden;border:1px solid rgba(100,116,139,.15);"><table style="width:100%;border-collapse:collapse;font-size:.82rem;">' +
+              '<thead><tr style="background:#f8fafc;">' +
               '<th style="padding:10px;text-align:left;color:#475569;font-size:.68rem;text-transform:uppercase;">Rank</th>' +
               '<th style="padding:10px;text-align:left;color:#475569;font-size:.68rem;text-transform:uppercase;">Student</th>' +
-              '<th style="padding:10px;text-align:center;color:#475569;font-size:.68rem;text-transform:uppercase;">Class</th>' +
-              '</tr></thead><tbody>';
+              '<th style="padding:10px;text-align:center;color:#475569;font-size:.68rem;text-transform:uppercase;">Class</th></tr></thead><tbody>';
 
       list.forEach(function(s){
         var rank = s.madrasarank;
@@ -43754,10 +43872,8 @@ setInterval(function(){
         var isMe = currentUser && s.studentid === currentUser.studentId;
         html += '<tr style="' + (isMe ? 'background:#fef3c7;' : '') + '">' +
                 '<td style="padding:10px;font-weight:900;color:#0891b2;">' + medal + '</td>' +
-                '<td style="padding:10px;"><strong>' + escapeHtml(s.name || '') +
-                    (isMe ? ' <span style="color:#b45309;">⭐ You</span>' : '') + '</strong></td>' +
-                '<td style="padding:10px;text-align:center;">' + escapeHtml(s.class || '') + '</td>' +
-                '</tr>';
+                '<td style="padding:10px;"><strong>' + escapeHtml(s.name || '') + (isMe ? ' <span style="color:#b45309;">⭐ You</span>' : '') + '</strong></td>' +
+                '<td style="padding:10px;text-align:center;">' + escapeHtml(s.class || '') + '</td></tr>';
       });
       html += '</tbody></table></div>';
       modalBodyDiv.innerHTML = html;
@@ -43767,7 +43883,7 @@ setInterval(function(){
   };
 
   // ═══════════════════════════════════════════════════
-  // 🎛️ ADMIN BUTTONS & BREAKDOWN VIEW
+  // Admin Buttons (FIXED - no more btnCalc error)
   // ═══════════════════════════════════════════════════
   function injectAdminButton(){
     var gradesTab = document.getElementById('adminGradesTab');
@@ -43777,6 +43893,29 @@ setInterval(function(){
     var toolbar = gradesTab.querySelector('.admin-toolbar');
     if (!toolbar) return;
 
+    // Calculate Button
+    var btnCalc = document.createElement('button');
+    btnCalc.className = 'btn-update btn-overall-rank-xp';
+    btnCalc.style.cssText = 'background:linear-gradient(100deg,#059669,#10b981);color:#fff;margin-left:6px;font-weight:900;';
+    btnCalc.innerHTML = '<i class="fas fa-calculator"></i> Recalculate Overall Rank';
+    btnCalc.onclick = async function(){
+      if (!confirm('Overall Rank recalculate ചെയ്യണോ? (Source data safe ആണ്)')) return;
+      showLoading(true);
+      try {
+        var list = await window.calculateOverallMadrasaRank();
+        if (list) {
+          showToast('✅ ' + list.length + ' students ranked', 'success');
+          if (typeof confetti !== 'undefined') confetti({ particleCount: 100, spread: 70, origin: { y: .7 } });
+        } else {
+          showToast('❌ Calculation failed', 'error');
+        }
+      } catch(e) {
+        showToast('❌ ' + e.message, 'error');
+      }
+      showLoading(false);
+    };
+
+    // View Breakdown Button
     var btnView = document.createElement('button');
     btnView.className = 'btn-load btn-overall-rank-xp';
     btnView.style.cssText = 'background:linear-gradient(100deg,#8b5cf6,#a78bfa);color:#fff;margin-left:6px;font-weight:900;';
@@ -43787,20 +43926,22 @@ setInterval(function(){
     toolbar.appendChild(btnView);
   }
 
+  // Admin Breakdown (shows full details)
   window.showAdminOverallRank = async function() {
     if (typeof modal === 'undefined') return;
     modalTitleSpan.innerText = '🏆 Overall Rank Breakdown';
-    modalBodyDiv.innerHTML = '<div style="text-align:center;padding:40px;"><div class="spinner-sm" style="margin:0 auto;"></div></div>';
+    modalBodyDiv.innerHTML = '<div style="text-align:center;padding:40px;"><div class="spinner-sm" style="margin:0 auto;"></div><p style="margin-top:12px;color:#64748b;">Calculating...</p></div>';
     modal.style.display = 'flex';
 
     try {
       var list = await window.calculateOverallMadrasaRank();
-      if (!list || list.length === 0) throw new Error('No data');
+      if (!list || list.length === 0) throw new Error('No data / calculation failed');
 
-      var html = '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.82rem;min-width:650px;">';
+      var html = '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.82rem;min-width:700px;">';
       html += '<thead><tr style="background:#f0f6ff;">' +
               '<th style="padding:10px;text-align:left;color:#1e40af;font-size:.68rem;text-transform:uppercase;">Rank</th>' +
               '<th style="padding:10px;text-align:left;color:#1e40af;font-size:.68rem;text-transform:uppercase;">Student</th>' +
+              '<th style="padding:10px;text-align:center;color:#1e40af;font-size:.68rem;text-transform:uppercase;">Class</th>' +
               '<th style="padding:10px;text-align:center;color:#1e40af;font-size:.68rem;text-transform:uppercase;">Acad %</th>' +
               '<th style="padding:10px;text-align:center;color:#1e40af;font-size:.68rem;text-transform:uppercase;">Extra</th>' +
               '<th style="padding:10px;text-align:center;color:#1e40af;font-size:.68rem;text-transform:uppercase;">XP</th>' +
@@ -43811,7 +43952,8 @@ setInterval(function(){
         var medal = s.rank === 1 ? '🥇' : s.rank === 2 ? '🥈' : s.rank === 3 ? '🥉' : '#' + s.rank;
         html += '<tr style="border-bottom:1px solid rgba(100,116,139,.1);">' +
                 '<td style="padding:10px;font-weight:900;color:#0891b2;">' + medal + '</td>' +
-                '<td style="padding:10px;"><strong>' + escapeHtml(s.name || '') + '</strong> <small>(C'+s.class+')</small></td>' +
+                '<td style="padding:10px;"><strong>' + escapeHtml(s.name || '') + '</strong></td>' +
+                '<td style="padding:10px;text-align:center;">' + escapeHtml(s.class || '') + '</td>' +
                 '<td style="padding:10px;text-align:center;color:#2563eb;font-weight:800;">' + s.academicPct.toFixed(1) + '%</td>' +
                 '<td style="padding:10px;text-align:center;color:#ea580c;font-weight:800;">+' + s.extraBonus.toFixed(1) + '</td>' +
                 '<td style="padding:10px;text-align:center;color:#7c3aed;font-weight:800;">+' + s.xpBonus.toFixed(1) + '<br><small style="font-size:.65rem;color:#a78bfa;">(' + s.xp + ' XP)</small></td>' +
@@ -43821,27 +43963,29 @@ setInterval(function(){
       html += '</tbody></table></div>';
       modalBodyDiv.innerHTML = html;
     } catch(e) {
-      modalBodyDiv.innerHTML = '<div style="padding:20px;color:#dc2626;">Error: ' + e.message + '</div>';
+      modalBodyDiv.innerHTML = '<div style="padding:20px;color:#dc2626;">Error: ' + (e.message || e) + '</div>';
     }
   };
 
-  // 3. Hook switchAdminTab
-  if (typeof window.switchAdminTab === 'function' && !window.switchAdminTab._v150){
+  // Hook
+  if (typeof window.switchAdminTab === 'function' && !window.switchAdminTab._v151){
     var _orig = window.switchAdminTab;
     window.switchAdminTab = function(tab){
       var r = _orig.apply(this, arguments);
       if (tab === 'grades') setTimeout(injectAdminButton, 400);
       return r;
     };
-    window.switchAdminTab._v150 = true;
+    window.switchAdminTab._v151 = true;
   }
 
   setTimeout(injectAdminButton, 2000);
   setInterval(function(){
-    if(document.getElementById('adminSection')?.style.display === 'block') injectAdminButton();
+    if(document.getElementById('adminSection') && document.getElementById('adminSection').style.display === 'block') {
+      injectAdminButton();
+    }
   }, 4000);
 
-  console.log('✅ v150 ready');
+  console.log('✅ Overall Rank v151 Fixed ready');
 })();
 </script>
 <style id="admin-mobile-scroll-fix">
