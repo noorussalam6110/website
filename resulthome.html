@@ -1275,6 +1275,12 @@
         // ────────────────────────────────────────────────
         const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbziuwMokqsOVfMkXh_ETkXEif-7PFmBHRV_ushJMNkjjo58IggsuLoYntbQVS6RoDptKQ/exec';
 
+        // ⚠️ MUST match backend VERIFY_SALT in Apps Script
+        const VERIFY_SALT = 'NSM@2026#Noorussalam$Secured!v1';
+
+        // ⚠️ Change this if verify page URL differs
+        const VERIFY_BASE_URL = 'https://noorussalam.online/verify.html';
+
         // ────────────────────────────────────────────────
         // DOM REFS
         // ────────────────────────────────────────────────
@@ -1353,30 +1359,39 @@
         }
 
         // ────────────────────────────────────────────────
-        // HELPER: Verify Code Generator (Feature 13)
+        // HELPER: FNV-1a hash
+        // ────────────────────────────────────────────────
+        function fnv1a(s) {
+            let h = 0x811c9dc5;
+            for (let i = 0; i < s.length; i++) {
+                h ^= s.charCodeAt(i);
+                h = Math.imul(h, 0x01000193) >>> 0;
+            }
+            return h >>> 0;
+        }
+
+        // ────────────────────────────────────────────────
+        // HELPER: Verify Code Generator
+        // MUST match backend generateVerifyCodeServer()
         // ────────────────────────────────────────────────
         function generateVerifyCode(data) {
             if (!data || !data.student) return 'NSM-0000-0000';
-            const salt = 'NSM@2026#Noorussalam$Secured!v1';
+
+            // Sort subjects by name — deterministic order for hashing
+            const sortedSubjects = [...(data.subjects || [])].sort((a, b) =>
+                String(a.name || '').localeCompare(String(b.name || ''))
+            );
+
             const str = [
-                data.student.rollNumber || '',
-                data.student.className || '',
-                (data.student.name || '').toLowerCase().trim(),
-                (data.subjects || []).map(s => String(s.obtainedScore || 0)).join(''),
-                salt
+                String(data.student.rollNumber || ''),
+                String(data.student.className || ''),
+                String(data.student.name || '').toLowerCase().trim(),
+                sortedSubjects.map(s => String(s.obtainedScore || 0)).join(','),
+                VERIFY_SALT
             ].join('|');
 
-            function fnv1a(s) {
-                let h = 0x811c9dc5;
-                for (let i = 0; i < s.length; i++) {
-                    h ^= s.charCodeAt(i);
-                    h = Math.imul(h, 0x01000193) >>> 0;
-                }
-                return h >>> 0;
-            }
-
             const h1 = fnv1a(str);
-            const h2 = fnv1a(str.split('').reverse().join('') + salt);
+            const h2 = fnv1a(str.split('').reverse().join('') + VERIFY_SALT);
             const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
             let code = '';
             let x = h1;
@@ -1388,23 +1403,22 @@
         }
 
         // ────────────────────────────────────────────────
-        // HELPER: QR content
+        // HELPER: QR content — now a VERIFY URL
         // ────────────────────────────────────────────────
         function buildQRContent(data, verifyCode) {
             const s = data.student;
-            return [
-                'NOORUSSALAM MADRASA',
-                `Verify: ${verifyCode}`,
-                s.name || '',
-                `Roll: ${s.rollNumber} | Class: ${s.className}`,
-                `Result: ${data.overallStatus}`
-            ].join('\n');
+            const params = new URLSearchParams({
+                code: verifyCode,
+                roll: String(s.rollNumber || ''),
+                class: String(s.className || '')
+            });
+            return `${VERIFY_BASE_URL}?${params.toString()}`;
         }
 
         // ────────────────────────────────────────────────
         // HELPER: Render QR (canvas → img for PDF capture)
         // ────────────────────────────────────────────────
-        async function renderQRCode(targetEl, content, size = 90) {
+        async function renderQRCode(targetEl, content, size = 120) {
             if (!targetEl || typeof QRCode === 'undefined') return;
             targetEl.innerHTML = '';
             new QRCode(targetEl, {
@@ -1451,6 +1465,7 @@
             const totalMax = subs.reduce((a, x) => a + (parseInt(x.maxScore) || 0), 0);
             const pct = totalMax > 0 ? ((totalGot / totalMax) * 100).toFixed(2) : '0';
             const verifyCode = generateVerifyCode(currentStudentData);
+            const verifyUrl = buildQRContent(currentStudentData, verifyCode);
 
             let text = `🎓 *NOORUSSALAM SECONDARY MADRASA*\n`;
             text += `_Academic Result 2026-27_\n\n`;
@@ -1462,7 +1477,7 @@
             });
             text += `\n📊 *Total: ${totalGot}/${totalMax} (${pct}%)*\n`;
             text += `🏆 *Result: ${currentStudentData.overallStatus}*\n`;
-            text += `\n🔐 Verify Code: ${verifyCode}`;
+            text += `\n🔐 *Verify Online:*\n${verifyUrl}`;
             return text;
         }
 
@@ -1697,7 +1712,7 @@
         }
 
         // ────────────────────────────────────────────────
-        // FEATURE 6 & 13: Share as PDF with logo + QR + code
+        // Share as PDF with logo + QR (verify URL)
         // ────────────────────────────────────────────────
         async function shareResult() {
             if (!currentStudentData) { showToast('No result data available.', 'warning'); return; }
@@ -1751,7 +1766,7 @@
                         <div style="text-align:center;">
                             <div class="qr-target" style="display:inline-block;padding:4px;background:#fff;border:1px solid #000;"></div>
                             <p style="color:#000;font-size:9px;margin:4px 0 0;font-family:'Courier New',monospace;font-weight:700;">${verifyCode}</p>
-                            <p style="color:#666;font-size:7px;margin:0;">Scan to verify</p>
+                            <p style="color:#666;font-size:7px;margin:0;">Scan to verify online</p>
                         </div>
                     </div>
                 `;
@@ -1764,9 +1779,9 @@
                 tempContainer.appendChild(clone);
                 document.body.appendChild(tempContainer);
 
-                // Render QR
+                // Render QR (120px — URL needs more density)
                 const qrTarget = tempContainer.querySelector('.qr-target');
-                await renderQRCode(qrTarget, qrContent, 90);
+                await renderQRCode(qrTarget, qrContent, 120);
 
                 // Generate PDF
                 const safeName = (currentStudentData.student.name || 'Student').replace(/[^a-z0-9]/gi, '_');
@@ -1817,7 +1832,7 @@
         }
 
         // ────────────────────────────────────────────────
-        // FEATURE 6 & 13: Enhanced print with logo + QR
+        // Enhanced print with logo + QR (verify URL)
         // ────────────────────────────────────────────────
         async function enhancedPrint() {
             if (!currentStudentData) { showToast('No result data available.', 'warning'); return; }
@@ -1854,15 +1869,16 @@
                     <div style="text-align:center;">
                         <div class="qr-target" style="display:inline-block;padding:4px;background:#fff;border:1px solid #000;"></div>
                         <p style="font-size:9pt;margin:4px 0 0;font-family:'Courier New',monospace;font-weight:700;">${verifyCode}</p>
-                        <p style="font-size:7pt;margin:0;color:#666;">Scan to verify</p>
+                        <p style="font-size:7pt;margin:0;color:#666;">Scan to verify online</p>
                     </div>
                 </div>`;
 
             content.prepend(hdr);
             content.appendChild(ftr);
 
+            // 130px — URL QR needs more density
             const qrTarget = ftr.querySelector('.qr-target');
-            await renderQRCode(qrTarget, qrContent, 100);
+            await renderQRCode(qrTarget, qrContent, 130);
 
             setTimeout(() => {
                 window.print();
