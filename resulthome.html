@@ -1273,10 +1273,7 @@
         // ────────────────────────────────────────────────
         // CONFIG
         // ────────────────────────────────────────────────
-        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyPmZxuV6cqvprpf0oDNCoBeENwW03-IAibDq1sZlr-VbnIwnKlqT2uqIQn_6uT05Q0Cg/exec';
-
-        // ⚠️ MUST match backend VERIFY_SALT in Apps Script
-        const VERIFY_SALT = 'NSM@2026#Noorussalam$Secured!v1';
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwhGXOmyJW1j68DpDq--mF940uERMQkhKyplBupbDl4aOiVqR-baReGokR9BaP0hWJC_g/exec';
 
         // ⚠️ Change this if verify page URL differs
         const VERIFY_BASE_URL = 'https://noorussalam.online/verify.html';
@@ -1312,7 +1309,7 @@
         let currentStudentData = null;
 
         // ────────────────────────────────────────────────
-        // HELPER: Fetch with Timeout (Feature 1)
+        // HELPER: Fetch with Timeout
         // ────────────────────────────────────────────────
         async function fetchWithTimeout(url, ms = 12000) {
             const controller = new AbortController();
@@ -1331,7 +1328,7 @@
         }
 
         // ────────────────────────────────────────────────
-        // HELPER: Toast (Feature 3)
+        // HELPER: Toast
         // ────────────────────────────────────────────────
         function showToast(message, type = 'info') {
             const colors = { info: '#5fe0b3', success: '#2fcb95', error: '#ff6b6b', warning: '#f0b429' };
@@ -1359,52 +1356,10 @@
         }
 
         // ────────────────────────────────────────────────
-        // HELPER: FNV-1a hash
+        // NOTE: fnv1a() and generateVerifyCode() removed.
+        // The verify code is now generated SERVER-SIDE
+        // (Apps Script) and returned as data.verifyCode.
         // ────────────────────────────────────────────────
-        function fnv1a(s) {
-            let h = 0x811c9dc5;
-            for (let i = 0; i < s.length; i++) {
-                h ^= s.charCodeAt(i);
-                h = Math.imul(h, 0x01000193) >>> 0;
-            }
-            return h >>> 0;
-        }
-
-        // ────────────────────────────────────────────────
-        // HELPER: Verify Code Generator
-        // MUST match backend generateVerifyCodeServer()
-        // ────────────────────────────────────────────────
-        function generateVerifyCode(data) {
-            if (!data || !data.student) return 'NSM-0000-0000';
-
-            // Sort subjects by name — deterministic order for hashing
-            const sortedSubjects = [...(data.subjects || [])].sort((a, b) => {
-                  const nameA = String(a.name || '').toUpperCase();
-                  const nameB = String(b.name || '').toUpperCase();
-                  if (nameA < nameB) return -1;
-                  if (nameA > nameB) return 1;
-                  return 0;
-             });
-
-            const str = [
-                String(data.student.rollNumber || ''),
-                String(data.student.className || ''),
-                String(data.student.name || '').toLowerCase().trim(),
-                sortedSubjects.map(s => String(s.obtainedScore || 0)).join(','),
-                VERIFY_SALT
-            ].join('|');
-
-            const h1 = fnv1a(str);
-            const h2 = fnv1a(str.split('').reverse().join('') + VERIFY_SALT);
-            const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let code = '';
-            let x = h1;
-            for (let i = 0; i < 4; i++) { code += alphabet[x % alphabet.length]; x = Math.floor(x / alphabet.length); }
-            code += '-';
-            x = h2;
-            for (let i = 0; i < 4; i++) { code += alphabet[x % alphabet.length]; x = Math.floor(x / alphabet.length); }
-            return 'NSM-' + code;
-        }
 
         // ────────────────────────────────────────────────
         // HELPER: QR content — now a VERIFY URL
@@ -1460,7 +1415,7 @@
         }
 
         // ────────────────────────────────────────────────
-        // FEATURE 2 & 5: Share text + WhatsApp + Copy
+        // Share text + WhatsApp + Copy
         // ────────────────────────────────────────────────
         function buildShareText() {
             const s = currentStudentData.student;
@@ -1468,7 +1423,9 @@
             const totalGot = subs.reduce((a, x) => a + (parseInt(x.obtainedScore) || 0), 0);
             const totalMax = subs.reduce((a, x) => a + (parseInt(x.maxScore) || 0), 0);
             const pct = totalMax > 0 ? ((totalGot / totalMax) * 100).toFixed(2) : '0';
-            const verifyCode = generateVerifyCode(currentStudentData);
+
+            // ✅ Server-generated code
+            const verifyCode = currentStudentData.verifyCode || '—';
             const verifyUrl = buildQRContent(currentStudentData, verifyCode);
 
             let text = `🎓 *NOORUSSALAM SECONDARY MADRASA*\n`;
@@ -1736,10 +1693,10 @@
                 const vstrip = clone.querySelector('.verify-strip');
                 if (vstrip) vstrip.remove();
 
-                const verifyCode = generateVerifyCode(currentStudentData);
+                // ✅ Server-generated code
+                const verifyCode = currentStudentData.verifyCode || '—';
                 const qrContent = buildQRContent(currentStudentData, verifyCode);
 
-                // Header with logo
                 const hdr = document.createElement('div');
                 hdr.className = 'pdf-header';
                 hdr.innerHTML = `
@@ -1756,7 +1713,6 @@
                 `;
                 clone.prepend(hdr);
 
-                // Footer with signature + QR
                 const ftr = document.createElement('div');
                 ftr.className = 'pdf-footer';
                 ftr.innerHTML = `
@@ -1776,18 +1732,15 @@
                 `;
                 clone.appendChild(ftr);
 
-                // Offscreen container
                 tempContainer = document.createElement('div');
                 tempContainer.className = 'pdf-mode';
                 tempContainer.style.cssText = 'position:absolute;left:-9999px;top:0;width:794px;background:#ffffff;color:#000;padding:30px 34px;font-family:Poppins,Arial,sans-serif;box-sizing:border-box;';
                 tempContainer.appendChild(clone);
                 document.body.appendChild(tempContainer);
 
-                // Render QR (120px — URL needs more density)
                 const qrTarget = tempContainer.querySelector('.qr-target');
                 await renderQRCode(qrTarget, qrContent, 120);
 
-                // Generate PDF
                 const safeName = (currentStudentData.student.name || 'Student').replace(/[^a-z0-9]/gi, '_');
                 const fileName = `Result_${safeName}_${currentStudentData.student.rollNumber}.pdf`;
 
@@ -1843,7 +1796,8 @@
             const content = document.querySelector('.result-content');
             if (!content) { showToast('No result content found.', 'error'); return; }
 
-            const verifyCode = generateVerifyCode(currentStudentData);
+            // ✅ Server-generated code
+            const verifyCode = currentStudentData.verifyCode || '—';
             const qrContent = buildQRContent(currentStudentData, verifyCode);
 
             const hdr = document.createElement('div');
@@ -1880,7 +1834,6 @@
             content.prepend(hdr);
             content.appendChild(ftr);
 
-            // 130px — URL QR needs more density
             const qrTarget = ftr.querySelector('.qr-target');
             await renderQRCode(qrTarget, qrContent, 130);
 
@@ -1980,7 +1933,8 @@
                 : numPct >= 40 ? 'Pass'
                 : 'Needs Improvement';
 
-            const verifyCode = generateVerifyCode(data);
+            // ✅ Server-generated code — single source of truth
+            const verifyCode = data.verifyCode || '—';
 
             const html = `
             <div class="result-content">
@@ -2078,35 +2032,10 @@
             setTimeout(() => resultContainer.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
         }
 
-        window.addEventListener('DOMContentLoaded', function () {
-            serverPublishTime = Date.now() + 10000;
-            showLoading('Loading result portal...');
-            hideToppers();
-            hideHomeBtns();
-            setTimeout(() => { checkResultsStatus(); }, 1000);
-            setTimeout(() => {
-                document.querySelectorAll('.reveal').forEach(el => el.classList.add('visible'));
-            }, 1500);
-        });
-
-        if (window.history.replaceState) {
-            window.history.replaceState(null, null, window.location.href);
-        }
-
-        const isMobile = /iPhone|iPad|iPod|Android|webOS|BlackBerry|Windows Phone/i.test(navigator.userAgent);
-        if (isMobile) {
-            document.body.classList.add('mobile-device');
-            document.querySelectorAll('button').forEach(b => {
-                b.addEventListener('touchstart', function () { this.style.transform = 'scale(0.97)'; });
-                b.addEventListener('touchend', function () { this.style.transform = ''; });
-                b.addEventListener('touchcancel', function () { this.style.transform = ''; });
-            });
-        }
-        let orientTO;
-        window.addEventListener('orientationchange', function () {
-            clearTimeout(orientTO);
-            orientTO = setTimeout(function () { window.scrollTo(0, 0); }, 200);
-        });
+        // ────────────────────────────────────────────────
+        // BOOT — Initial status check on page load
+        // ────────────────────────────────────────────────
+        checkResultsStatus();
     </script>
 </body>
 </html>
